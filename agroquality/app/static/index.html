@@ -194,6 +194,33 @@ button{font-family:inherit;cursor:pointer}
   .modal .mbd{padding:14px}
   .dt-grid{grid-template-columns:1fr 1fr}
 }
+/* ===== Campana de alertas ===== */
+.bell-wrap{position:relative}
+.btn.bell{position:relative;padding:9px 12px;font-size:15px;line-height:1}
+.bell-dot{position:absolute;top:5px;right:6px;min-width:15px;height:15px;padding:0 3px;border-radius:9px;background:var(--poor);color:#fff;font-size:9px;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.bell-pop{position:absolute;right:0;top:calc(100% + 8px);width:340px;max-height:420px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);z-index:60;padding:8px}
+.bell-pop .bh{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.bell-pop .bh b{font-size:13px}
+.bell-pop .bh button{background:none;border:none;color:var(--emer);font-size:11.5px;cursor:pointer;font-family:inherit}
+.al-item{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;cursor:pointer;transition:.15s}
+.al-item:hover{background:var(--soft)}
+.al-item.leida{opacity:.5}
+.al-item i{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.al-item i.critica{background:var(--poor);box-shadow:0 0 8px rgba(226,96,42,.6)}
+.al-item i.media{background:var(--fair)}.al-item i.info{background:var(--good)}
+.al-item .t{font-size:12.5px;color:var(--ink);line-height:1.35}
+.al-item .m{font-size:10.5px;color:var(--muted);margin-top:2px;font-family:'Sora'}
+.al-empty{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 10px}
+/* ===== Tendencia semanal ===== */
+.trend .bd{padding:18px}
+.trend svg{width:100%;height:140px;display:block}
+.trend .tl{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-family:'Sora';margin-top:6px}
+.trend .meta{display:flex;gap:18px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+.trend .meta b{color:var(--ink);font-family:'Sora';font-size:15px;display:block}
+/* ===== Estado de red / offline ===== */
+.net{font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:100px;font-family:'Sora'}
+.net.off{background:#FBE7DC;color:#B5431A}
+.net.pend{background:#FBF4D6;color:#8A6D00}
 </style>
 </head>
 <body>
@@ -339,7 +366,12 @@ button{font-family:inherit;cursor:pointer}
   <main class="main">
     <header class="top">
       <div><h1 id="topTitle">Panel del gerente</h1><div class="sub" id="topSub">Extrae la información por período de ingreso</div></div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="net" id="netPill" style="display:none"></span>
+        <div class="bell-wrap">
+          <button class="btn bell" id="btnBell" title="Alertas" aria-label="Alertas">🔔<span class="bell-dot" id="bellDot" style="display:none"></span></button>
+          <div class="bell-pop" id="bellPop" style="display:none"></div>
+        </div>
         <button class="btn" id="btnExport">⤓ Exportar CSV</button>
         <button class="btn primary" id="btnNew">＋ Nueva inspección</button>
       </div>
@@ -424,6 +456,39 @@ function setView(vw){
   else renderNueva();
 }
 
+/* ===== Tendencia semanal (mismo cálculo que el backend /api/panel) ===== */
+function semanaISO(f){ if(!f)return null; const d=new Date(String(f).slice(0,10)+"T00:00:00");
+  if(isNaN(d))return null; const t=new Date(d); t.setDate(t.getDate()+4-(t.getDay()||7));
+  const y0=new Date(t.getFullYear(),0,1); const w=Math.ceil(((t-y0)/864e5+1)/7);
+  return t.getFullYear()+"-W"+String(w).padStart(2,"0"); }
+function trendData(list){
+  const m={}; list.forEach(i=>{ const s=semanaISO(i.fecha_frigorifico); if(!s)return;
+    (i.pallets||[]).forEach(p=>{ const v=(+p.pct_calidad||0)+(+p.pct_condicion||0);
+      (m[s]=m[s]||{suma:0,n:0}); m[s].suma+=v; m[s].n++; }); });
+  return Object.keys(m).sort().map(s=>({semana:s, cal:Math.max(0,+(100-m[s].suma/m[s].n).toFixed(1))}));
+}
+function trendPanel(list){
+  const d=trendData(list);
+  if(d.length<2) return "";
+  const W=640,H=120,P=6, vals=d.map(x=>x.cal);
+  const min=Math.min(...vals,70), max=Math.max(...vals,100), rng=(max-min)||1;
+  const X=i=>P+i*((W-2*P)/(d.length-1)), Y=v=>H-P-((v-min)/rng)*(H-2*P);
+  const pts=d.map((x,i)=>`${X(i).toFixed(1)} ${Y(x.cal).toFixed(1)}`);
+  const linea="M"+pts.join(" L"), area=linea+` L${W-P} ${H-P} L${P} ${H-P} Z`;
+  const ult=d[d.length-1].cal, prev=d[d.length-2].cal, delta=+(ult-prev).toFixed(1);
+  const signo=delta>=0?"▲":"▼", col=delta>=0?"var(--good)":"var(--poor)";
+  return `<div class="panel trend"><div class="hd"><h3>Tendencia de calidad</h3><span class="mut">por semana de ingreso</span></div>
+    <div class="bd">
+      <div class="meta"><div>Última semana<b>${ult}</b></div><div>Variación<b style="color:${col}">${signo} ${Math.abs(delta)}</b></div><div>Semanas<b>${d.length}</b></div></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--emer)" stop-opacity=".22"/><stop offset="1" stop-color="var(--emer)" stop-opacity="0"/></linearGradient></defs>
+        <path d="${area}" fill="url(#tg)"/><path d="${linea}" fill="none" stroke="var(--emer)" stroke-width="2.5"/>
+        ${d.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.cal).toFixed(1)}" r="2.5" fill="var(--emer)"/>`).join("")}
+      </svg>
+      <div class="tl"><span>${d[0].semana}</span><span>${d[d.length-1].semana}</span></div>
+    </div></div>`;
+}
+
 function renderGerencia(){
   const list=filtradas();
   let totPallets=0, cont={good:0,fair:0,poor:0}, totCajas=0;
@@ -454,6 +519,7 @@ function renderGerencia(){
     <div class="kpi"><div class="lab">Aprobación (Good+Fair)</div><div class="val">${pct.good+pct.fair}<small>%</small></div><div class="delta">${pct.poor}% Poor (rechazo)</div></div>
     <div class="kpi"><div class="lab">Defecto principal</div><div class="val" style="font-size:18px;line-height:1.2">${defArr.length?defArr[0][0]:"—"}</div><div class="delta">${defArr.length?defArr[0][1]+" pallets":""}</div></div>
   </div>
+  ${trendPanel(list)}
   <div class="cols">
     <div class="panel"><div class="hd"><h3>Distribución de scores</h3><span class="mut">${totPallets} pallets</span></div>
       <div class="bd"><div class="donut-wrap">${donut(pct)}<div class="legend">
@@ -869,8 +935,13 @@ async function guardarDraft(){
       fotos:(p.fotos&&p.fotos.length)?p.fotos.map(f=>({tipo:f.tipo,ref:f.ref})):null};})};
   // limpia strings vacíos
   Object.keys(body).forEach(k=>{if(body[k]==="")body[k]=null;});
+  if(!navigator.onLine){ await outboxGuardar(body); DRAFT=null; toast("📴 Guardada sin conexión · se sincronizará"); setView("gerencia"); actualizarOnline(); return; }
   try{ await api("/api/inspecciones",{method:"POST",body}); DRAFT=null; toast("Inspección guardada ✓"); await cargar(); setView("gerencia"); }
-  catch(e){ toast("Error: "+e.message); }
+  catch(e){
+    // Sin red o servidor caído: a la cola offline en vez de perder el trabajo.
+    if(e.message&&/fetch|network|Failed/i.test(e.message)){ await outboxGuardar(body); DRAFT=null; toast("📴 Guardada sin conexión · se sincronizará"); setView("gerencia"); actualizarOnline(); }
+    else toast("Error: "+e.message);
+  }
 }
 
 /* ===== Componentes ===== */
@@ -919,8 +990,82 @@ async function resolverFotos(){
   }
 }
 
+/* ===== Alertas (campana) ===== */
+let ALERTAS=[];
+async function cargarAlertas(){
+  try{ const r=await api("/api/alertas"); ALERTAS=r.alertas||[];
+    const dot=document.getElementById("bellDot");
+    if(r.no_leidas>0){ dot.textContent=r.no_leidas>9?"9+":r.no_leidas; dot.style.display="grid"; }
+    else dot.style.display="none";
+  }catch(e){ ALERTAS=[]; }
+}
+function renderAlertas(){
+  const pop=document.getElementById("bellPop");
+  const items=ALERTAS.length? ALERTAS.map(a=>`
+    <div class="al-item ${a.leida?'leida':''}" data-id="${a.id}">
+      <i class="${a.severidad}"></i>
+      <div><div class="t">${a.titulo}</div><div class="m">${a.lote||a.detalle&&a.detalle.pallet||''}</div></div>
+    </div>`).join("")
+    : `<div class="al-empty">Sin alertas. Todo en rango.</div>`;
+  pop.innerHTML=`<div class="bh"><b>Alertas</b>${ALERTAS.some(a=>!a.leida)?'<button id="alAllRead">Marcar todo leído</button>':''}</div>${items}`;
+  pop.querySelectorAll(".al-item").forEach(el=>el.onclick=async()=>{
+    const id=el.dataset.id; try{ await api("/api/alertas/"+id+"/leer",{method:"POST"}); }catch(e){}
+    await cargarAlertas(); renderAlertas();
+  });
+  const all=document.getElementById("alAllRead");
+  if(all) all.onclick=async()=>{ for(const a of ALERTAS.filter(x=>!x.leida)){ try{await api("/api/alertas/"+a.id+"/leer",{method:"POST"});}catch(e){} } await cargarAlertas(); renderAlertas(); };
+}
+function initBell(){
+  const btn=document.getElementById("btnBell"), pop=document.getElementById("bellPop");
+  btn.onclick=(e)=>{ e.stopPropagation(); const show=pop.style.display==="none"; pop.style.display=show?"block":"none"; if(show) renderAlertas(); };
+  document.addEventListener("click",e=>{ if(!e.target.closest(".bell-wrap")) pop.style.display="none"; });
+}
+
+/* ===== Offline: cola de sincronización (IndexedDB) =====
+   Cuando no hay señal, las inspecciones se guardan localmente y se
+   reintentan al volver la conexión. El trabajo del inspector nunca se pierde. */
+let _db=null;
+function outboxDB(){
+  if(_db) return Promise.resolve(_db);
+  return new Promise((res,rej)=>{ const q=indexedDB.open("aeq-outbox",1);
+    q.onupgradeneeded=e=>{ const db=e.target.result; if(!db.objectStoreNames.contains("cola")) db.createObjectStore("cola",{keyPath:"id",autoIncrement:true}); };
+    q.onsuccess=e=>{_db=e.target.result;res(_db);}; q.onerror=e=>rej(e.target.error); });
+}
+async function outboxGuardar(body){
+  const db=await outboxDB();
+  return new Promise((res,rej)=>{ const tx=db.transaction("cola","readwrite");
+    tx.objectStore("cola").add({body,ts:Date.now()}); tx.oncomplete=()=>res(); tx.onerror=e=>rej(e.target.error); });
+}
+async function outboxPendientes(){
+  const db=await outboxDB();
+  return new Promise(res=>{ const r=db.transaction("cola","readonly").objectStore("cola").getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); });
+}
+async function outboxBorrar(id){
+  const db=await outboxDB();
+  return new Promise(res=>{ const tx=db.transaction("cola","readwrite"); tx.objectStore("cola").delete(id); tx.oncomplete=()=>res(); tx.onerror=()=>res(); });
+}
+async function sincronizar(){
+  if(!navigator.onLine) return;
+  const pend=await outboxPendientes();
+  if(!pend.length) return;
+  let ok=0;
+  for(const item of pend){
+    try{ await api("/api/inspecciones",{method:"POST",body:item.body}); await outboxBorrar(item.id); ok++; }
+    catch(e){ break; } // si falla uno, probablemente volvió a caer la red: reintenta luego
+  }
+  if(ok){ toast(`✅ ${ok} inspección(es) sincronizada(s)`); await cargar(); if(VIEW==="gerencia") setView("gerencia"); }
+  actualizarOnline();
+}
+async function actualizarOnline(){
+  const el=document.getElementById("netPill"); if(!el) return;
+  const pend=(await outboxPendientes()).length;
+  if(!navigator.onLine){ el.style.display=""; el.className="net off"; el.textContent=pend?`📴 Offline · ${pend} por sincronizar`:"📴 Offline"; }
+  else if(pend){ el.style.display=""; el.className="net pend"; el.textContent=`↻ Sincronizando ${pend}…`; }
+  else el.style.display="none";
+}
+
 /* ===== Carga / arranque ===== */
-async function cargar(){ const res=await api("/api/inspecciones"); DATA=res.inspecciones||[]; await resolverFotos(); }
+async function cargar(){ const res=await api("/api/inspecciones"); DATA=res.inspecciones||[]; await resolverFotos(); await cargarAlertas(); }
 
 async function arrancarApp(){
   document.getElementById("loader").style.display="none";
@@ -938,6 +1083,10 @@ async function arrancarApp(){
   document.getElementById("btnNew").onclick=()=>setView("nueva");
   document.getElementById("btnExport").onclick=exportCSV;
   document.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar();});
+  initBell();
+  window.addEventListener("online",()=>{actualizarOnline();sincronizar();});
+  window.addEventListener("offline",actualizarOnline);
+  actualizarOnline(); sincronizar();
   setView("gerencia");
   mostrarBienvenida();
 }
@@ -1123,6 +1272,8 @@ function mostrarLogin(){
   };
 }
 init().catch(e=>{document.getElementById("loader").textContent="Error: "+e.message;});
+/* Service worker: la app abre sin señal (shell cacheado). Falla en silencio si no hay soporte. */
+if("serviceWorker" in navigator){ window.addEventListener("load",()=>{ navigator.serviceWorker.register("/sw.js").catch(()=>{}); }); }
 </script>
 </body>
 </html>

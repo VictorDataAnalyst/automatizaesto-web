@@ -9,6 +9,7 @@
 
 # Runbook, backend y esquema de BD de AgroQuality (el backend real corre en Render)
 /agroquality/OPERACIONES.md                  /404.html  404!
+/agroquality/FASE0_PENDIENTES.md              /404.html  404!
 /agroquality/app/*                           /404.html  404!
 /agroquality/supabase/*                      /404.html  404!
 

@@ -14,10 +14,15 @@ from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import os
+
 import config
 from auth import usuario_actual
 from db import DB
 from seed import score_de
+import panel as panel_mod
+import alertas as alertas_mod
+import correo as correo_mod
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="AgroQuality — automatizaesto", docs_url=None, redoc_url=None)
@@ -70,6 +75,21 @@ def _org_de(user: dict) -> str:
 # ---------------------------------------------------------------------
 # Config / estado
 # ---------------------------------------------------------------------
+@app.on_event("startup")
+def _sembrar_alertas_demo():
+    """Solo en demo: evalúa las inspecciones semilla para que la campana
+    muestre alertas reales desde el primer arranque. En SaaS no se toca."""
+    if config.MODO_SAAS:
+        return
+    try:
+        for ins in DB.listar_inspecciones("demo-org"):
+            disparadas = alertas_mod.evaluar(ins)
+            if disparadas:
+                alertas_mod.registrar("demo-org", ins.get("id"), disparadas)
+    except Exception:
+        pass
+
+
 @app.get("/api/config")
 def config_publica():
     return {"modo": config.MODO,
@@ -213,7 +233,53 @@ def crear(body: InspeccionIn, user=Depends(usuario_actual)):
     org_id = _org_de(user)
     cab, pallets = _preparar(body)
     ins = DB.crear_inspeccion(org_id, cab, pallets)
-    return {"ok": True, "inspeccion": ins}
+    # Motor de alertas: evalúa reglas y notifica (no rompe si falla).
+    disparadas = alertas_mod.evaluar(ins)
+    guardadas = alertas_mod.registrar(org_id, ins.get("id"), disparadas)
+    if guardadas:
+        _notificar_alertas(org_id, user, guardadas)
+    return {"ok": True, "inspeccion": ins, "alertas": len(guardadas)}
+
+
+def _notificar_alertas(org_id, user, alertas):
+    """Envía el correo de alertas si hay proveedor; nunca propaga errores."""
+    try:
+        destino = os.environ.get("ALERTAS_EMAIL") or user.get("email")
+        if not destino or not correo_mod.proveedor():
+            return
+        criticas = [a for a in alertas if a.get("severidad") == "critica"]
+        if not criticas:
+            return
+        html = correo_mod.construir_html(user.get("email", "tu organización"), alertas)
+        correo_mod.enviar([destino], "Ae Quality · alertas de calidad", html)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------
+# Panel ejecutivo
+# ---------------------------------------------------------------------
+@app.get("/api/panel")
+def panel(user=Depends(usuario_actual)):
+    org_id = _org_de(user)
+    return panel_mod.resumen(DB.listar_inspecciones(org_id))
+
+
+# ---------------------------------------------------------------------
+# Alertas
+# ---------------------------------------------------------------------
+@app.get("/api/alertas")
+def alertas_listar(no_leidas: bool = False, user=Depends(usuario_actual)):
+    org_id = _org_de(user)
+    data = alertas_mod.listar(org_id, solo_no_leidas=no_leidas)
+    n_no_leidas = sum(1 for a in alertas_mod.listar(org_id) if not a.get("leida"))
+    return {"alertas": data, "no_leidas": n_no_leidas}
+
+
+@app.post("/api/alertas/{alerta_id}/leer")
+def alertas_leer(alerta_id: str, user=Depends(usuario_actual)):
+    org_id = _org_de(user)
+    return {"ok": alertas_mod.marcar_leida(org_id, alerta_id)}
 
 
 @app.delete("/api/inspecciones/{insp_id}")
