@@ -324,6 +324,32 @@ def equipo(user=Depends(usuario_actual)):
     return {"equipo": out, "yo": user["user_id"]}
 
 
+class InvitarIn(BaseModel):
+    email: str
+    rol: str
+    password: str
+
+
+@app.post("/api/equipo/invitar")
+def equipo_invitar(body: InvitarIn, user=Depends(usuario_actual)):
+    """El dueño crea una cuenta para un miembro y le asigna rol de una vez."""
+    org_id, _ = _exigir(user, {"owner"})
+    if not config.MODO_SAAS:
+        raise HTTPException(400, "Invitar solo está disponible en modo SaaS.")
+    email = (body.email or "").strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(400, "Ingresa un correo válido.")
+    if body.rol not in {"auditor", "gerente", "pendiente"}:
+        raise HTTPException(400, "Rol inválido para una invitación.")
+    if len(body.password or "") < 8:
+        raise HTTPException(400, "La contraseña temporal debe tener al menos 8 caracteres.")
+    with httpx.Client(timeout=30) as c:
+        uid = _crear_user(c, email, body.password,
+                          {"estado": "activo", "dominio": email.split("@")[-1]})
+        _asociar(c, uid, org_id, body.rol)
+    return {"ok": True, "email": email, "rol": body.rol}
+
+
 @app.post("/api/equipo/{uid}/rol")
 def equipo_set_rol(uid: str, body: RolIn, user=Depends(usuario_actual)):
     org_id, _ = _exigir(user, {"owner"})

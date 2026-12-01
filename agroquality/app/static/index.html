@@ -478,33 +478,80 @@ function pantallaPendiente(){
 
 /* ===== Equipo (gestión de roles · solo dueño) ===== */
 const ROL_LABEL={owner:"Dueño",auditor:"Auditor",gerente:"Gerente",pendiente:"Sin acceso"};
+function _selRol(m,yo){
+  const esYo=m.user_id===yo;
+  if(esYo&&m.rol==='owner') return '<span class="mut" style="font-size:11.5px">—</span>';
+  const sel=["owner","auditor","gerente","pendiente"].map(r=>`<option value="${r}" ${m.rol===r?"selected":""}>${ROL_LABEL[r]}</option>`).join("");
+  return `<select data-uid="${m.user_id}" class="eqSel">${sel}</select>`;
+}
 async function renderEquipo(){
-  wrap.innerHTML=`<div class="note">👥 Asigna el rol de cada persona. <b>Auditor</b> carga inspecciones; <b>Gerente</b> solo ve el panel; <b>Dueño</b> además gestiona el equipo; <b>Sin acceso</b> no ve datos.</div>
-    <div class="panel"><div class="hd"><h3>Personas de tu empresa</h3><span class="mut" id="eqCount">—</span></div>
+  wrap.innerHTML=`<div class="note">👥 <b>Auditor</b> carga inspecciones · <b>Gerente</b> solo ve el panel · <b>Dueño</b> gestiona el equipo · <b>Sin acceso</b> no ve datos.</div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn primary" id="eqAdd">＋ Agregar miembro</button></div>
+    <div id="eqForm"></div>
+    <div id="eqPend"></div>
+    <div class="panel"><div class="hd"><h3>Equipo</h3><span class="mut" id="eqCount">—</span></div>
     <div class="bd" id="eqBd"><div class="empty">Cargando…</div></div></div>`;
+  document.getElementById("eqAdd").onclick=toggleFormMiembro;
   let data;
   try{ data=await api("/api/equipo"); }
   catch(e){ document.getElementById("eqBd").innerHTML=`<div class="empty">${e.message}</div>`; return; }
   const eq=data.equipo||[], yo=data.yo;
-  document.getElementById("eqCount").textContent=eq.length+" persona(s)";
+  const pend=eq.filter(m=>m.rol==="pendiente"), activos=eq.filter(m=>m.rol!=="pendiente");
+
+  // --- Sección "Por aprobar" (destacada) ---
+  const pc=document.getElementById("eqPend");
+  if(pend.length){
+    pc.innerHTML=`<div class="panel" style="border-color:#F0D6CC;margin-bottom:16px">
+      <div class="hd" style="background:#FBE7DC"><h3 style="color:#B5431A">⏳ Por aprobar · ${pend.length}</h3><span class="mut">eligieron unirse; asígnales un rol</span></div>
+      <div class="bd" style="padding:0"><table class="tbl"><tbody>${pend.map(m=>`<tr>
+        <td class="mono">${m.email||"—"}</td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn sm" data-uid="${m.user_id}" data-rol="auditor" style="color:#147A41;border-color:#B6E0C6">Aprobar como Auditor</button>
+          <button class="btn sm" data-uid="${m.user_id}" data-rol="gerente" style="margin-left:6px">como Gerente</button>
+        </td></tr>`).join("")}</tbody></table></div></div>`;
+    pc.querySelectorAll("button[data-uid]").forEach(b=>b.onclick=async()=>{
+      try{ await api("/api/equipo/"+b.dataset.uid+"/rol",{method:"POST",body:{rol:b.dataset.rol}}); toast("Aprobado ✓"); renderEquipo(); }
+      catch(e){ toast("Error: "+e.message); }
+    });
+  } else pc.innerHTML="";
+
+  // --- Equipo activo ---
+  document.getElementById("eqCount").textContent=activos.length+" persona(s)";
   const bd=document.getElementById("eqBd"); bd.style.padding="0";
   bd.innerHTML=`<table class="tbl"><thead><tr><th>Correo</th><th>Rol actual</th><th style="text-align:right">Cambiar a</th></tr></thead>
-    <tbody>${eq.map(m=>{
-      const esYo=m.user_id===yo;
-      const sel=["owner","auditor","gerente","pendiente"].map(r=>`<option value="${r}" ${m.rol===r?"selected":""}>${ROL_LABEL[r]}</option>`).join("");
-      return `<tr>
-        <td class="mono">${m.email||"—"}${esYo?' <span class="pill" style="font-size:9px">tú</span>':''}</td>
-        <td><span class="chip ${m.rol==='pendiente'?'poor':m.rol==='gerente'?'fair':'good'}">${ROL_LABEL[m.rol]}</span></td>
-        <td style="text-align:right">${esYo&&m.rol==='owner'
-          ?'<span class="mut" style="font-size:11.5px">—</span>'
-          :`<select data-uid="${m.user_id}" class="eqSel">${sel}</select>`}</td></tr>`;
-    }).join("")}</tbody></table>`;
+    <tbody>${activos.map(m=>`<tr>
+        <td class="mono">${m.email||"—"}${m.user_id===yo?' <span class="pill" style="font-size:9px">tú</span>':''}</td>
+        <td><span class="chip ${m.rol==='gerente'?'fair':'good'}">${ROL_LABEL[m.rol]}</span></td>
+        <td style="text-align:right">${_selRol(m,yo)}</td></tr>`).join("")}</tbody></table>`;
   bd.querySelectorAll(".eqSel").forEach(sel=>sel.onchange=async()=>{
-    const uid=sel.dataset.uid, rol=sel.value;
-    try{ await api("/api/equipo/"+uid+"/rol",{method:"POST",body:{rol}}); toast("Rol actualizado ✓"); renderEquipo(); }
+    try{ await api("/api/equipo/"+sel.dataset.uid+"/rol",{method:"POST",body:{rol:sel.value}}); toast("Rol actualizado ✓"); renderEquipo(); }
     catch(e){ toast("Error: "+e.message); renderEquipo(); }
   });
 }
+function toggleFormMiembro(){
+  const c=document.getElementById("eqForm");
+  if(c.innerHTML){ c.innerHTML=""; return; }
+  c.innerHTML=`<div class="panel" style="margin-bottom:16px"><div class="hd"><h3>Agregar miembro</h3><span class="mut">crea la cuenta y asígnale rol</span></div>
+    <div class="bd"><div class="frm">
+      <div class="ff"><label>Correo</label><input id="m_email" type="email" placeholder="persona@tuempresa.com"></div>
+      <div class="ff"><label>Rol</label><select id="m_rol"><option value="auditor">Auditor (carga inspecciones)</option><option value="gerente">Gerente (solo lectura)</option></select></div>
+      <div class="ff"><label>Contraseña temporal</label><input id="m_pass" type="text" placeholder="mín. 8 caracteres" value="${_tempPass()}"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
+      <button class="btn primary" id="m_save">Crear y asignar</button>
+      <span class="mut" style="font-size:11.5px">Comparte el correo y esta contraseña; la persona la cambia al entrar.</span>
+    </div>
+    <div class="lx-err" id="m_err" style="margin-top:8px"></div></div></div>`;
+  document.getElementById("m_save").onclick=async()=>{
+    const email=v("m_email").trim(), rol=v("m_rol"), password=v("m_pass");
+    const err=document.getElementById("m_err"); err.textContent="";
+    if(!email||!password){ err.className="lx-err bad"; err.textContent="Completa correo y contraseña."; return; }
+    try{ await api("/api/equipo/invitar",{method:"POST",body:{email,rol,password}});
+      toast("Miembro creado ✓"); renderEquipo(); }
+    catch(e){ err.className="lx-err bad"; err.textContent=e.message; }
+  };
+}
+function _tempPass(){ return "Ae-"+Math.random().toString(36).slice(2,8)+Math.floor(Math.random()*90+10); }
 
 /* ===== Tendencia semanal (mismo cálculo que el backend /api/panel) ===== */
 function semanaISO(f){ if(!f)return null; const d=new Date(String(f).slice(0,10)+"T00:00:00");

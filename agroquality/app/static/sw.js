@@ -6,7 +6,7 @@
      - navegación/shell  -> red primero; si no hay señal, cae al cache.
      - estáticos propios -> stale-while-revalidate.
    ===================================================================== */
-const CACHE = "aeq-shell-v1";
+const CACHE = "aeq-shell-v3";
 const SHELL = ["/", "/index.html"];
 
 self.addEventListener("install", (e) => {
