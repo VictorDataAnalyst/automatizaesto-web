@@ -444,7 +444,7 @@ function filtradas(){
 const wrap=document.getElementById("wrap");
 function setView(vw){
   if(vw==="nueva" && !PUEDE_CARGAR){ toast("Tu rol es de solo lectura"); vw="gerencia"; }
-  if(vw==="equipo" && !ES_OWNER){ vw="gerencia"; }
+  if(vw==="equipo" && !ES_OWNER && !ES_ADMIN){ vw="gerencia"; }
   VIEW=vw;
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===vw));
   const T={gerencia:["Panel del gerente","Extrae la información por período de ingreso"],
@@ -484,21 +484,43 @@ function _selRol(m,yo){
   const sel=["owner","auditor","gerente","pendiente"].map(r=>`<option value="${r}" ${m.rol===r?"selected":""}>${ROL_LABEL[r]}</option>`).join("");
   return `<select data-uid="${m.user_id}" class="eqSel">${sel}</select>`;
 }
+/* El superadmin gestiona CUALQUIER empresa (selector); un dueño de cliente
+   gestiona solo la suya. El contexto abstrae los endpoints de cada caso. */
+let EQ_ORG=null, EQ_ORGNOM="";
+function ctxEquipo(){
+  if(ES_ADMIN) return {
+    admin:true, yo:null,
+    cargar:()=>api("/api/admin/equipo?org_id="+encodeURIComponent(EQ_ORG)),
+    setRol:(uid,rol)=>api("/api/admin/equipo/rol",{method:"POST",body:{org_id:EQ_ORG,uid,rol}}),
+    invitar:(email,rol,password)=>api("/api/admin/equipo/invitar",{method:"POST",body:{org_id:EQ_ORG,email,rol,password}}),
+  };
+  return {
+    admin:false, yo:null,
+    cargar:()=>api("/api/equipo"),
+    setRol:(uid,rol)=>api("/api/equipo/"+uid+"/rol",{method:"POST",body:{rol}}),
+    invitar:(email,rol,password)=>api("/api/equipo/invitar",{method:"POST",body:{email,rol,password}}),
+  };
+}
+
 async function renderEquipo(){
-  wrap.innerHTML=`<div class="note">👥 <b>Auditor</b> carga inspecciones · <b>Gerente</b> solo ve el panel · <b>Dueño</b> gestiona el equipo · <b>Sin acceso</b> no ve datos.</div>
+  if(ES_ADMIN && !EQ_ORG) return renderEquipoPicker();
+  const ctx=ctxEquipo();
+  const cab=ES_ADMIN
+    ? `<div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>🏢 Gestionando <b>${EQ_ORGNOM}</b></span><button class="btn sm" id="eqBack">↺ Cambiar empresa</button></div>`
+    : `<div class="note">👥 <b>Auditor</b> carga inspecciones · <b>Gerente</b> solo ve el panel · <b>Sin acceso</b> no ve datos.</div>`;
+  wrap.innerHTML=`${cab}
     <div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn primary" id="eqAdd">＋ Agregar miembro</button></div>
-    <div id="eqForm"></div>
-    <div id="eqPend"></div>
+    <div id="eqForm"></div><div id="eqPend"></div>
     <div class="panel"><div class="hd"><h3>Equipo</h3><span class="mut" id="eqCount">—</span></div>
     <div class="bd" id="eqBd"><div class="empty">Cargando…</div></div></div>`;
-  document.getElementById("eqAdd").onclick=toggleFormMiembro;
+  document.getElementById("eqAdd").onclick=()=>toggleFormMiembro(ctx);
+  const back=document.getElementById("eqBack"); if(back) back.onclick=()=>{EQ_ORG=null;renderEquipo();};
   let data;
-  try{ data=await api("/api/equipo"); }
+  try{ data=await ctx.cargar(); }
   catch(e){ document.getElementById("eqBd").innerHTML=`<div class="empty">${e.message}</div>`; return; }
-  const eq=data.equipo||[], yo=data.yo;
+  const eq=data.equipo||[], yo=data.yo||null;
   const pend=eq.filter(m=>m.rol==="pendiente"), activos=eq.filter(m=>m.rol!=="pendiente");
 
-  // --- Sección "Por aprobar" (destacada) ---
   const pc=document.getElementById("eqPend");
   if(pend.length){
     pc.innerHTML=`<div class="panel" style="border-color:#F0D6CC;margin-bottom:16px">
@@ -510,12 +532,11 @@ async function renderEquipo(){
           <button class="btn sm" data-uid="${m.user_id}" data-rol="gerente" style="margin-left:6px">como Gerente</button>
         </td></tr>`).join("")}</tbody></table></div></div>`;
     pc.querySelectorAll("button[data-uid]").forEach(b=>b.onclick=async()=>{
-      try{ await api("/api/equipo/"+b.dataset.uid+"/rol",{method:"POST",body:{rol:b.dataset.rol}}); toast("Aprobado ✓"); renderEquipo(); }
+      try{ await ctx.setRol(b.dataset.uid,b.dataset.rol); toast("Aprobado ✓"); renderEquipo(); }
       catch(e){ toast("Error: "+e.message); }
     });
   } else pc.innerHTML="";
 
-  // --- Equipo activo ---
   document.getElementById("eqCount").textContent=activos.length+" persona(s)";
   const bd=document.getElementById("eqBd"); bd.style.padding="0";
   bd.innerHTML=`<table class="tbl"><thead><tr><th>Correo</th><th>Rol actual</th><th style="text-align:right">Cambiar a</th></tr></thead>
@@ -524,16 +545,33 @@ async function renderEquipo(){
         <td><span class="chip ${m.rol==='gerente'?'fair':'good'}">${ROL_LABEL[m.rol]}</span></td>
         <td style="text-align:right">${_selRol(m,yo)}</td></tr>`).join("")}</tbody></table>`;
   bd.querySelectorAll(".eqSel").forEach(sel=>sel.onchange=async()=>{
-    try{ await api("/api/equipo/"+sel.dataset.uid+"/rol",{method:"POST",body:{rol:sel.value}}); toast("Rol actualizado ✓"); renderEquipo(); }
+    try{ await ctx.setRol(sel.dataset.uid,sel.value); toast("Rol actualizado ✓"); renderEquipo(); }
     catch(e){ toast("Error: "+e.message); renderEquipo(); }
   });
 }
-function toggleFormMiembro(){
+
+async function renderEquipoPicker(){
+  wrap.innerHTML=`<div class="note">🏢 Elige la empresa cuyo equipo quieres gestionar.</div>
+    <div class="panel"><div class="hd"><h3>Empresas cliente</h3><span class="mut" id="opCount">—</span></div>
+    <div class="bd" id="opBd"><div class="empty">Cargando…</div></div></div>`;
+  let data;
+  try{ data=await api("/api/admin/orgs"); }
+  catch(e){ document.getElementById("opBd").innerHTML=`<div class="empty">${e.message}</div>`; return; }
+  const orgs=data.orgs||[];
+  document.getElementById("opCount").textContent=orgs.length+" empresa(s)";
+  const bd=document.getElementById("opBd"); bd.style.padding="0";
+  bd.innerHTML=`<table class="tbl"><tbody>${orgs.map(o=>`<tr style="cursor:pointer" data-org="${o.org_id}" data-nom="${(o.nombre||'').replace(/"/g,'&quot;')}">
+      <td><b>${o.nombre||"—"}</b></td><td class="mut">${o.miembros} persona(s)</td>
+      <td style="text-align:right"><span class="btn sm">Gestionar ›</span></td></tr>`).join("")||`<tr><td><div class="empty">No hay empresas todavía.</div></td></tr>`}</tbody></table>`;
+  bd.querySelectorAll("tr[data-org]").forEach(tr=>tr.onclick=()=>{EQ_ORG=tr.dataset.org;EQ_ORGNOM=tr.dataset.nom;renderEquipo();});
+}
+
+function toggleFormMiembro(ctx){
   const c=document.getElementById("eqForm");
   if(c.innerHTML){ c.innerHTML=""; return; }
   c.innerHTML=`<div class="panel" style="margin-bottom:16px"><div class="hd"><h3>Agregar miembro</h3><span class="mut">crea la cuenta y asígnale rol</span></div>
     <div class="bd"><div class="frm">
-      <div class="ff"><label>Correo</label><input id="m_email" type="email" placeholder="persona@tuempresa.com"></div>
+      <div class="ff"><label>Correo</label><input id="m_email" type="email" placeholder="persona@empresa.com"></div>
       <div class="ff"><label>Rol</label><select id="m_rol"><option value="auditor">Auditor (carga inspecciones)</option><option value="gerente">Gerente (solo lectura)</option></select></div>
       <div class="ff"><label>Contraseña temporal</label><input id="m_pass" type="text" placeholder="mín. 8 caracteres" value="${_tempPass()}"></div>
     </div>
@@ -546,8 +584,7 @@ function toggleFormMiembro(){
     const email=v("m_email").trim(), rol=v("m_rol"), password=v("m_pass");
     const err=document.getElementById("m_err"); err.textContent="";
     if(!email||!password){ err.className="lx-err bad"; err.textContent="Completa correo y contraseña."; return; }
-    try{ await api("/api/equipo/invitar",{method:"POST",body:{email,rol,password}});
-      toast("Miembro creado ✓"); renderEquipo(); }
+    try{ await ctx.invitar(email,rol,password); toast("Miembro creado ✓"); renderEquipo(); }
     catch(e){ err.className="lx-err bad"; err.textContent=e.message; }
   };
 }
@@ -1177,7 +1214,7 @@ async function arrancarApp(){
     ROL=st.rol||null; PUEDE_CARGAR=!!st.puede_cargar; ES_OWNER=!!st.es_owner;
     if(st.usuario) document.getElementById("whoOrg").textContent=st.usuario; }catch(e){}
   document.getElementById("navAdmin").style.display=ES_ADMIN?"":"none";
-  document.getElementById("navEquipo").style.display=ES_OWNER?"":"none";
+  document.getElementById("navEquipo").style.display=(ES_OWNER||ES_ADMIN)?"":"none";
   // Sin rol asignado (pendiente) y no es superadmin -> pantalla de espera.
   if(MODO==="saas" && !ES_ADMIN && (ROL==="pendiente"||ROL===null)){ pantallaPendiente(); return; }
   // Rol de solo lectura (gerente): oculta cargar/eliminar.

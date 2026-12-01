@@ -361,11 +361,96 @@ def equipo_set_rol(uid: str, body: RolIn, user=Depends(usuario_actual)):
     if not config.MODO_SAAS:
         return {"ok": True}
     with httpx.Client(timeout=15) as c:
-        r = c.patch(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
-                    params={"user_id": f"eq.{uid}", "org_id": f"eq.{org_id}"},
-                    json={"rol": nuevo})
-        r.raise_for_status()
+        _set_rol(c, uid, org_id, nuevo)
     return {"ok": True, "rol": nuevo}
+
+
+# ---------------------------------------------------------------------
+# Administración del proveedor (superadmin): gestiona el equipo de CUALQUIER
+# empresa cliente. El superadmin no es miembro de ninguna org.
+# ---------------------------------------------------------------------
+def _set_rol(c: httpx.Client, uid: str, org_id: str, rol: str):
+    c.patch(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+            params={"user_id": f"eq.{uid}", "org_id": f"eq.{org_id}"},
+            json={"rol": rol}).raise_for_status()
+
+
+def _equipo_de(c: httpx.Client, org_id: str) -> list:
+    r = c.get(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+              params={"select": "user_id,rol", "org_id": f"eq.{org_id}"})
+    r.raise_for_status()
+    miembros = {m["user_id"]: _normaliza_rol(m["rol"]) for m in r.json()}
+    correos = {u["id"]: u.get("email") for u in _users(c)}
+    out = [{"user_id": uid, "email": correos.get(uid, "—"), "rol": rol}
+           for uid, rol in miembros.items()]
+    out.sort(key=lambda m: ({"owner": 0, "auditor": 1, "gerente": 2, "pendiente": 3}.get(m["rol"], 9), m["email"] or ""))
+    return out
+
+
+@app.get("/api/admin/orgs")
+def admin_orgs(user=Depends(usuario_actual)):
+    _exigir_admin(user)
+    with httpx.Client(timeout=20) as c:
+        r = c.get(config.SUPABASE_URL + "/rest/v1/orgs", headers=_admin_h(),
+                  params={"select": "id,nombre"})
+        r.raise_for_status()
+        nombres = {o["id"]: o["nombre"] for o in r.json()}
+        rm = c.get(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+                   params={"select": "org_id"})
+        rm.raise_for_status()
+        from collections import Counter
+        cnt = Counter(m["org_id"] for m in rm.json())
+    out = [{"org_id": oid, "nombre": nombres.get(oid, "—"), "miembros": cnt[oid]}
+           for oid in cnt if cnt[oid] > 0]
+    out.sort(key=lambda o: o["nombre"] or "")
+    return {"orgs": out}
+
+
+@app.get("/api/admin/equipo")
+def admin_equipo(org_id: str, user=Depends(usuario_actual)):
+    _exigir_admin(user)
+    with httpx.Client(timeout=20) as c:
+        return {"equipo": _equipo_de(c, org_id)}
+
+
+class AdminRolIn(BaseModel):
+    org_id: str
+    uid: str
+    rol: str
+
+
+@app.post("/api/admin/equipo/rol")
+def admin_set_rol(body: AdminRolIn, user=Depends(usuario_actual)):
+    _exigir_admin(user)
+    if body.rol not in ROLES_VALIDOS:
+        raise HTTPException(400, "Rol inválido.")
+    with httpx.Client(timeout=15) as c:
+        _set_rol(c, body.uid, body.org_id, body.rol)
+    return {"ok": True, "rol": body.rol}
+
+
+class AdminInvitarIn(BaseModel):
+    org_id: str
+    email: str
+    rol: str
+    password: str
+
+
+@app.post("/api/admin/equipo/invitar")
+def admin_invitar(body: AdminInvitarIn, user=Depends(usuario_actual)):
+    _exigir_admin(user)
+    email = (body.email or "").strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(400, "Ingresa un correo válido.")
+    if body.rol not in {"owner", "auditor", "gerente", "pendiente"}:
+        raise HTTPException(400, "Rol inválido.")
+    if len(body.password or "") < 8:
+        raise HTTPException(400, "La contraseña temporal debe tener al menos 8 caracteres.")
+    with httpx.Client(timeout=30) as c:
+        uid = _crear_user(c, email, body.password,
+                          {"estado": "activo", "dominio": email.split("@")[-1]})
+        _asociar(c, uid, body.org_id, body.rol)
+    return {"ok": True, "email": email, "rol": body.rol}
 
 
 @app.delete("/api/inspecciones/{insp_id}")
