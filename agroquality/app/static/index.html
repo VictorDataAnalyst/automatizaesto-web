@@ -357,6 +357,7 @@ button{font-family:inherit;cursor:pointer}
       <button class="on" data-view="gerencia"><span class="ic">▦</span> Panel del gerente</button>
       <button data-view="inspecciones"><span class="ic">▤</span> Inspecciones</button>
       <button data-view="nueva"><span class="ic">＋</span> Nueva inspección</button>
+      <button data-view="equipo" id="navEquipo" style="display:none"><span class="ic">👥</span> Equipo</button>
       <button data-view="solicitudes" id="navAdmin" style="display:none"><span class="ic">✓</span> Solicitudes</button>
     </nav>
     <div class="who"><b id="whoOrg">Ae Quality</b>Auditoría de calidad · Paltas<span class="modo" id="whoModo">demo</span>
@@ -387,6 +388,7 @@ button{font-family:inherit;cursor:pointer}
 <script>
 /* ===== Estado / API ===== */
 let TOKEN=null, MODO="demo", DATA=[], SUPA=null, ES_ADMIN=false, CREATE_CLIENT=null, SUPA_URL="", SUPA_ANON="", USUARIO="";
+let ROL="owner", PUEDE_CARGAR=true, ES_OWNER=true;
 let VIEW="gerencia", FIL={d1:"",d2:"",score:"",consig:""};
 
 async function api(path,opts={}){
@@ -441,19 +443,67 @@ function filtradas(){
 /* ===== Vistas ===== */
 const wrap=document.getElementById("wrap");
 function setView(vw){
+  if(vw==="nueva" && !PUEDE_CARGAR){ toast("Tu rol es de solo lectura"); vw="gerencia"; }
+  if(vw==="equipo" && !ES_OWNER){ vw="gerencia"; }
   VIEW=vw;
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===vw));
   const T={gerencia:["Panel del gerente","Extrae la información por período de ingreso"],
            inspecciones:["Inspecciones","Todos los reportes de auditoría guardados"],
            nueva:["Nueva inspección","Captura de auditoría · lote → pallets"],
+           equipo:["Equipo","Asigna el rol de cada persona de tu empresa"],
            solicitudes:["Solicitudes de acceso","Aprueba o rechaza nuevos registros por empresa"]};
   document.getElementById("topTitle").textContent=T[vw][0];
   document.getElementById("topSub").textContent=T[vw][1];
   const _w=document.getElementById("welcome"); if(_w) _w.style.display="none";
   if(vw==="gerencia") renderGerencia();
   else if(vw==="inspecciones") renderInspecciones();
+  else if(vw==="equipo") renderEquipo();
   else if(vw==="solicitudes") renderSolicitudes();
   else renderNueva();
+}
+
+/* ===== Pantalla de espera (rol pendiente) ===== */
+function pantallaPendiente(){
+  document.querySelector(".side").style.display="none";
+  document.querySelector(".top").style.display="none";
+  wrap.innerHTML=`<div style="max-width:440px;margin:12vh auto;text-align:center">
+    <div style="font-size:40px">🔑</div>
+    <h2 style="font-family:'Sora';margin:14px 0 8px">Tu acceso está en revisión</h2>
+    <p style="color:var(--muted);font-size:14px">Ya eres parte de tu empresa en Ae Quality, pero el administrador
+      todavía no te asignó un rol. En cuanto lo haga, verás el panel o la captura según corresponda.</p>
+    <p style="color:var(--muted);font-size:12.5px;margin-top:16px">${USUARIO||""}</p>
+    <button class="btn" style="margin-top:14px" onclick="location.reload()">↻ Volver a comprobar</button>
+  </div>`;
+}
+
+/* ===== Equipo (gestión de roles · solo dueño) ===== */
+const ROL_LABEL={owner:"Dueño",auditor:"Auditor",gerente:"Gerente",pendiente:"Sin acceso"};
+async function renderEquipo(){
+  wrap.innerHTML=`<div class="note">👥 Asigna el rol de cada persona. <b>Auditor</b> carga inspecciones; <b>Gerente</b> solo ve el panel; <b>Dueño</b> además gestiona el equipo; <b>Sin acceso</b> no ve datos.</div>
+    <div class="panel"><div class="hd"><h3>Personas de tu empresa</h3><span class="mut" id="eqCount">—</span></div>
+    <div class="bd" id="eqBd"><div class="empty">Cargando…</div></div></div>`;
+  let data;
+  try{ data=await api("/api/equipo"); }
+  catch(e){ document.getElementById("eqBd").innerHTML=`<div class="empty">${e.message}</div>`; return; }
+  const eq=data.equipo||[], yo=data.yo;
+  document.getElementById("eqCount").textContent=eq.length+" persona(s)";
+  const bd=document.getElementById("eqBd"); bd.style.padding="0";
+  bd.innerHTML=`<table class="tbl"><thead><tr><th>Correo</th><th>Rol actual</th><th style="text-align:right">Cambiar a</th></tr></thead>
+    <tbody>${eq.map(m=>{
+      const esYo=m.user_id===yo;
+      const sel=["owner","auditor","gerente","pendiente"].map(r=>`<option value="${r}" ${m.rol===r?"selected":""}>${ROL_LABEL[r]}</option>`).join("");
+      return `<tr>
+        <td class="mono">${m.email||"—"}${esYo?' <span class="pill" style="font-size:9px">tú</span>':''}</td>
+        <td><span class="chip ${m.rol==='pendiente'?'poor':m.rol==='gerente'?'fair':'good'}">${ROL_LABEL[m.rol]}</span></td>
+        <td style="text-align:right">${esYo&&m.rol==='owner'
+          ?'<span class="mut" style="font-size:11.5px">—</span>'
+          :`<select data-uid="${m.user_id}" class="eqSel">${sel}</select>`}</td></tr>`;
+    }).join("")}</tbody></table>`;
+  bd.querySelectorAll(".eqSel").forEach(sel=>sel.onchange=async()=>{
+    const uid=sel.dataset.uid, rol=sel.value;
+    try{ await api("/api/equipo/"+uid+"/rol",{method:"POST",body:{rol}}); toast("Rol actualizado ✓"); renderEquipo(); }
+    catch(e){ toast("Error: "+e.message); renderEquipo(); }
+  });
 }
 
 /* ===== Tendencia semanal (mismo cálculo que el backend /api/panel) ===== */
@@ -589,7 +639,7 @@ function abrir(id){
       <div style="color:var(--muted);font-size:12.5px;margin-top:2px">Lote ${i.lote||""} · ${i.compania||""}</div></div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn sm" onclick="imprimirPDF('${i.id}')" title="Descargar PDF">⤓ PDF</button>
-        <button class="btn sm" onclick="borrarInspeccion('${i.id}')" title="Eliminar inspección" style="color:#B5431A;border-color:#F0D6CC">🗑 Eliminar</button>
+        ${PUEDE_CARGAR?`<button class="btn sm" onclick="borrarInspeccion('${i.id}')" title="Eliminar inspección" style="color:#B5431A;border-color:#F0D6CC">🗑 Eliminar</button>`:""}
         <button class="x" onclick="cerrar()">×</button></div></div>
     <div class="mbd">
       <div class="dt-grid">
@@ -1077,8 +1127,16 @@ async function arrancarApp(){
   document.getElementById("appRoot").style.display="flex";
   document.getElementById("whoModo").textContent=MODO;
   try{ const st=await api("/api/estado"); ES_ADMIN=!!st.es_admin; USUARIO=st.usuario||"";
+    ROL=st.rol||null; PUEDE_CARGAR=!!st.puede_cargar; ES_OWNER=!!st.es_owner;
     if(st.usuario) document.getElementById("whoOrg").textContent=st.usuario; }catch(e){}
   document.getElementById("navAdmin").style.display=ES_ADMIN?"":"none";
+  document.getElementById("navEquipo").style.display=ES_OWNER?"":"none";
+  // Sin rol asignado (pendiente) y no es superadmin -> pantalla de espera.
+  if(MODO==="saas" && !ES_ADMIN && (ROL==="pendiente"||ROL===null)){ pantallaPendiente(); return; }
+  // Rol de solo lectura (gerente): oculta cargar/eliminar.
+  const navNueva=document.querySelector('.nav [data-view="nueva"]');
+  if(navNueva) navNueva.style.display=PUEDE_CARGAR?"":"none";
+  document.getElementById("btnNew").style.display=PUEDE_CARGAR?"":"none";
   const esSaas=MODO==="saas", wp=document.getElementById("whoPass"), wo=document.getElementById("whoOut");
   wp.style.display=esSaas?"":"none"; wo.style.display=esSaas?"":"none";
   wp.onclick=cambiarPass;

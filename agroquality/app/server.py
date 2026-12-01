@@ -99,8 +99,17 @@ def config_publica():
 
 @app.get("/api/estado")
 def estado(user=Depends(usuario_actual)):
+    rol = None
+    try:
+        rol = _rol_de(user, _org_de(user))
+    except HTTPException:
+        rol = None  # superadmin sin empresa, o usuario sin org
     return {"modo": config.MODO, "usuario": user.get("email"),
-            "es_admin": _es_admin(user.get("email"))}
+            "es_admin": _es_admin(user.get("email")),
+            "rol": rol,
+            "puede_ver": rol in PUEDE_VER,
+            "puede_cargar": rol in PUEDE_CARGAR,
+            "es_owner": rol == "owner"}
 
 
 # ---------------------------------------------------------------------
@@ -108,13 +117,13 @@ def estado(user=Depends(usuario_actual)):
 # ---------------------------------------------------------------------
 @app.get("/api/inspecciones")
 def listar(user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     return {"inspecciones": DB.listar_inspecciones(org_id)}
 
 
 @app.get("/api/inspecciones/{insp_id}")
 def obtener(insp_id: str, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     ins = DB.get_inspeccion(org_id, insp_id)
     if not ins:
         raise HTTPException(404, "Inspección no encontrada.")
@@ -230,7 +239,7 @@ def _preparar(body: InspeccionIn) -> tuple[dict, list]:
 
 @app.post("/api/inspecciones")
 def crear(body: InspeccionIn, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_CARGAR)
     cab, pallets = _preparar(body)
     # Trazabilidad: el SISTEMA estampa quién registró, no el formulario.
     # 'digitado_por' = correo del usuario autenticado (visible en el reporte).
@@ -269,7 +278,7 @@ def _notificar_alertas(org_id, user, alertas):
 # ---------------------------------------------------------------------
 @app.get("/api/panel")
 def panel(user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     return panel_mod.resumen(DB.listar_inspecciones(org_id))
 
 
@@ -278,7 +287,7 @@ def panel(user=Depends(usuario_actual)):
 # ---------------------------------------------------------------------
 @app.get("/api/alertas")
 def alertas_listar(no_leidas: bool = False, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     data = alertas_mod.listar(org_id, solo_no_leidas=no_leidas)
     n_no_leidas = sum(1 for a in alertas_mod.listar(org_id) if not a.get("leida"))
     return {"alertas": data, "no_leidas": n_no_leidas}
@@ -286,13 +295,56 @@ def alertas_listar(no_leidas: bool = False, user=Depends(usuario_actual)):
 
 @app.post("/api/alertas/{alerta_id}/leer")
 def alertas_leer(alerta_id: str, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     return {"ok": alertas_mod.marcar_leida(org_id, alerta_id)}
+
+
+# ---------------------------------------------------------------------
+# Equipo (gestión de roles) — solo el dueño (owner)
+# ---------------------------------------------------------------------
+class RolIn(BaseModel):
+    rol: str
+
+
+@app.get("/api/equipo")
+def equipo(user=Depends(usuario_actual)):
+    org_id, _ = _exigir(user, {"owner"})
+    if not config.MODO_SAAS:
+        return {"equipo": [{"user_id": user["user_id"], "email": user.get("email"), "rol": "owner"}],
+                "yo": user["user_id"]}
+    with httpx.Client(timeout=20) as c:
+        r = c.get(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+                  params={"select": "user_id,rol", "org_id": f"eq.{org_id}"})
+        r.raise_for_status()
+        miembros = {m["user_id"]: _normaliza_rol(m["rol"]) for m in r.json()}
+        correos = {u["id"]: u.get("email") for u in _users(c)}
+    out = [{"user_id": uid, "email": correos.get(uid, "—"), "rol": rol}
+           for uid, rol in miembros.items()]
+    out.sort(key=lambda m: (m["rol"] != "owner", m["email"] or ""))
+    return {"equipo": out, "yo": user["user_id"]}
+
+
+@app.post("/api/equipo/{uid}/rol")
+def equipo_set_rol(uid: str, body: RolIn, user=Depends(usuario_actual)):
+    org_id, _ = _exigir(user, {"owner"})
+    nuevo = body.rol
+    if nuevo not in ROLES_VALIDOS:
+        raise HTTPException(400, "Rol inválido.")
+    if uid == user["user_id"] and nuevo != "owner":
+        raise HTTPException(400, "No puedes quitarte a ti mismo el rol de dueño.")
+    if not config.MODO_SAAS:
+        return {"ok": True}
+    with httpx.Client(timeout=15) as c:
+        r = c.patch(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+                    params={"user_id": f"eq.{uid}", "org_id": f"eq.{org_id}"},
+                    json={"rol": nuevo})
+        r.raise_for_status()
+    return {"ok": True, "rol": nuevo}
 
 
 @app.delete("/api/inspecciones/{insp_id}")
 def borrar(insp_id: str, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_CARGAR)
     return {"ok": DB.borrar_inspeccion(org_id, insp_id)}
 
 
@@ -321,6 +373,45 @@ SUPERADMIN_DOMINIO = "automatizaesto.com"
 
 def _es_admin(email: str | None) -> bool:
     return bool(email) and email.lower().endswith("@" + SUPERADMIN_DOMINIO)
+
+
+# --- Roles dentro de una empresa ---------------------------------------
+#   owner     : control total + gestiona el equipo y sus roles.
+#   auditor   : carga y edita inspecciones + ve todo.
+#   gerente   : solo lectura (panel + inspecciones).
+#   pendiente : se unió pero el dueño aún no le asignó rol -> sin acceso.
+# 'analista' (histórico) se trata como 'auditor' por compatibilidad.
+ROLES_VALIDOS = {"owner", "auditor", "gerente", "pendiente"}
+PUEDE_VER = {"owner", "auditor", "gerente"}
+PUEDE_CARGAR = {"owner", "auditor"}
+
+
+def _normaliza_rol(rol: str | None) -> str:
+    if rol == "analista":
+        return "auditor"
+    return rol or "pendiente"
+
+
+def _rol_de(user: dict, org_id: str) -> str:
+    """Rol del usuario en su empresa. En demo, acceso total (owner)."""
+    if not config.MODO_SAAS:
+        return "owner"
+    with httpx.Client(timeout=15) as c:
+        r = c.get(config.SUPABASE_URL + "/rest/v1/miembros", headers=_admin_h(),
+                  params={"select": "rol", "user_id": f"eq.{user['user_id']}",
+                          "org_id": f"eq.{org_id}", "limit": "1"})
+    r.raise_for_status()
+    filas = r.json()
+    return _normaliza_rol(filas[0]["rol"] if filas else "pendiente")
+
+
+def _exigir(user: dict, permitidos: set) -> tuple[str, str]:
+    """Valida que el rol del usuario en su org esté entre los permitidos."""
+    org_id = _org_de(user)
+    rol = _rol_de(user, org_id)
+    if rol not in permitidos:
+        raise HTTPException(403, "Tu rol no tiene permiso para esta acción.")
+    return org_id, rol
 
 
 def _users(c: httpx.Client) -> list:
@@ -416,7 +507,7 @@ def registro(body: RegistroIn):
         if org:
             # Dominio habilitado -> alta inmediata, asociado a su empresa.
             uid = _crear_user(c, email, body.password, {"estado": "activo", "dominio": dominio})
-            _asociar(c, uid, org, "analista")
+            _asociar(c, uid, org, "pendiente")
             return {"ok": True, "estado": "activo"}
         # Dominio no habilitado -> queda PENDIENTE (bloqueado) hasta aprobación.
         uid = _crear_user(c, email, body.password,
@@ -499,7 +590,7 @@ async def subir_foto(archivo: UploadFile = File(...), tipo: str = Form("pallet")
 
 @app.get("/api/fotos-url")
 def foto_url(ref: str, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     try:
         return {"url": DB.url_foto(org_id, ref)}
     except PermissionError as e:
@@ -508,7 +599,7 @@ def foto_url(ref: str, user=Depends(usuario_actual)):
 
 @app.get("/api/fotos/{ref:path}")
 def ver_foto(ref: str, user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     try:
         contenido, ct = DB.bajar_foto(org_id, ref)
     except (KeyError, FileNotFoundError):
@@ -526,7 +617,7 @@ def ver_foto(ref: str, user=Depends(usuario_actual)):
 def exportar(d1: str | None = None, d2: str | None = None,
              score: str | None = None, consignatario: str | None = None,
              user=Depends(usuario_actual)):
-    org_id = _org_de(user)
+    org_id, _ = _exigir(user, PUEDE_VER)
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Inspeccion", "Lote", "Consignatario", "Locacion",
