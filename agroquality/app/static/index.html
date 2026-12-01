@@ -776,8 +776,12 @@ function renderNueva(){
     if(opts) return `<div class="ff ${wide?'wide':''}"><label>${lab}</label><select data-k="${k}">${opts.map(o=>`<option ${DRAFT[k]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
     return `<div class="ff ${wide?'wide':''}"><label>${lab}</label><input type="${type}" data-k="${k}" value="${DRAFT[k]||""}" placeholder="—"></div>`;
   };
+  const quien = (MODO==="saas" && USUARIO) ? USUARIO : "modo demo";
   wrap.innerHTML=`
-  <div class="note">⌬ Captura jerárquica: cabecera del lote, luego cada pallet con su % de defectos. El score Good/Fair/Poor lo calcula el servidor.</div>
+  <div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <span>⌬ Captura jerárquica: cabecera del lote, luego cada pallet con su % de defectos. El score Good/Fair/Poor lo calcula el servidor.</span>
+    <span style="font-size:11.5px;color:var(--muted);white-space:nowrap">👤 Registrando como <b style="color:#2C5C42">${quien}</b></span>
+  </div>
   <div class="panel"><div class="bd">
     <div class="sec-title">Cabecera del lote</div>
     <div class="frm">

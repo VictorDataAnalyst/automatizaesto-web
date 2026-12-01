@@ -232,6 +232,14 @@ def _preparar(body: InspeccionIn) -> tuple[dict, list]:
 def crear(body: InspeccionIn, user=Depends(usuario_actual)):
     org_id = _org_de(user)
     cab, pallets = _preparar(body)
+    # Trazabilidad: el SISTEMA estampa quién registró, no el formulario.
+    # 'digitado_por' = correo del usuario autenticado (visible en el reporte).
+    # 'creado_por'   = id de usuario (rastro de auditoría, infalsificable).
+    # El campo 'inspector' sigue siendo manual: puede ser otra persona.
+    if user.get("email"):
+        cab["digitado_por"] = user["email"]
+    if user.get("modo") == "saas" and user.get("user_id"):
+        cab["creado_por"] = user["user_id"]
     ins = DB.crear_inspeccion(org_id, cab, pallets)
     # Motor de alertas: evalúa reglas y notifica (no rompe si falla).
     disparadas = alertas_mod.evaluar(ins)
