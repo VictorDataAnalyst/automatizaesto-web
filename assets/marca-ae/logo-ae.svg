@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="22" fill="#0A0C0E"/>
+  <path d="M91.4 42.7 A42 42 0 1 1 57.3 8.6" fill="none" stroke="#EDF1F4" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="79.7" cy="20.3" r="6" fill="#3D7BFF"/>
+  <text x="46" y="51" text-anchor="middle" dominant-baseline="central" font-family="Sora, DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="-1.5" fill="#EDF1F4">A<tspan fill="#3D7BFF">e</tspan></text>
+</svg>
