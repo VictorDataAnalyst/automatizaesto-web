@@ -23,6 +23,7 @@ from seed import score_de
 import panel as panel_mod
 import alertas as alertas_mod
 import correo as correo_mod
+import ia as ia_mod
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="AgroQuality — automatizaesto", docs_url=None, redoc_url=None)
@@ -280,6 +281,30 @@ def _notificar_alertas(org_id, user, alertas):
 def panel(user=Depends(usuario_actual)):
     org_id, _ = _exigir(user, PUEDE_VER)
     return panel_mod.resumen(DB.listar_inspecciones(org_id))
+
+
+# ---------------------------------------------------------------------
+# AutomatizaEsto AI
+# ---------------------------------------------------------------------
+@app.get("/api/ai/resumen")
+def ai_resumen(user=Depends(usuario_actual)):
+    org_id, _ = _exigir(user, PUEDE_VER)
+    pnl = panel_mod.resumen(DB.listar_inspecciones(org_id))
+    return ia_mod.resumen_ejecutivo(pnl)
+
+
+class ChatIn(BaseModel):
+    pregunta: str
+
+
+@app.post("/api/ai/chat")
+def ai_chat(body: ChatIn, user=Depends(usuario_actual)):
+    org_id, _ = _exigir(user, PUEDE_VER)
+    pregunta = (body.pregunta or "").strip()
+    if not pregunta:
+        raise HTTPException(400, "Escribe una pregunta.")
+    pnl = panel_mod.resumen(DB.listar_inspecciones(org_id))
+    return ia_mod.chat(pregunta, pnl)
 
 
 # ---------------------------------------------------------------------
