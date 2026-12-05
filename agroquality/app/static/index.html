@@ -236,12 +236,151 @@ button{font-family:inherit;cursor:pointer}
 .net{font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:100px;font-family:'Sora'}
 .net.off{background:#FBE7DC;color:#B5431A}
 .net.pend{background:#FBF4D6;color:#8A6D00}
+
+/* ===== Intro móvil (lema + animación) — paleta landing Ae Quality ===== */
+.aq-intro{display:none}
+@media(max-width:900px){
+  .lx-show{display:none}
+  .login.show{background:#F4F7F5}
+  .lx-btn.primary{background:#2FBF71;color:#060A08}.lx-btn.primary:hover{background:#77E2A4}
+  .lx-btn.primary .spin{border-color:rgba(6,10,8,.3);border-top-color:#060A08}
+  .lx-link{color:#178A4C}
+  .lx-input input:focus{border-color:#2FBF71;box-shadow:0 0 0 4px rgba(47,191,113,.18)}
+  .lx-check input{accent-color:#2FBF71}
+  .aq-again{display:inline-block !important}
+  .aq-intro{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;justify-content:space-between;gap:18px;
+    padding:max(22px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+    background:radial-gradient(120% 70% at 85% 0%,rgba(47,191,113,.20),transparent 60%),radial-gradient(90% 60% at 0% 100%,rgba(217,232,184,.08),transparent 60%),#060A08;
+    color:#E9EFEA;overflow:hidden;transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .5s ease}
+  .aq-intro.out{transform:translateY(-100%);opacity:0;pointer-events:none}
+  .aq-intro.gone{display:none}
+  .aq-intro::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(233,239,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(233,239,234,.045) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);pointer-events:none}
+  .aq-intro>*{position:relative}
+  .aq-top{display:flex;align-items:center;justify-content:space-between}
+  .aq-brand{display:flex;align-items:center;gap:10px;font-family:'Sora';font-weight:700;font-size:16px}
+  .aq-brand .logo{animation:aqPop .7s cubic-bezier(.16,1,.3,1) both}
+  .aq-skip{background:none;border:1px solid rgba(233,239,234,.16);color:#93A69B;font-size:12px;font-weight:600;padding:6px 12px;border-radius:100px}
+  .aq-mid{display:flex;flex-direction:column;gap:14px}
+  .aq-kick{font-family:ui-monospace,'SF Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#77E2A4}
+  .aq-h{font-family:'Sora';font-weight:700;font-size:clamp(34px,10.5vw,46px);line-height:1.02;letter-spacing:-.035em}
+  .aq-h span{display:block}
+  .aq-h .em{color:#2FBF71}
+  .aq-p{color:#93A69B;font-size:15px;line-height:1.5;max-width:34ch}
+  .aq-card{background:rgba(233,239,234,.04);border:1px solid rgba(233,239,234,.10);border-radius:16px;padding:14px 14px 10px}
+  .aq-card .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#93A69B;font-family:ui-monospace,monospace}
+  .aq-card .sc{font-family:'Sora';font-weight:700;font-size:26px;color:#E9EFEA;letter-spacing:-.02em}
+  .aq-card .sc small{font-size:11px;color:#77E2A4;font-family:'Inter';font-weight:600;margin-left:6px;letter-spacing:0}
+  .aq-card svg{display:block;width:100%;height:62px;margin-top:6px}
+  .aq-line{fill:none;stroke:#77E2A4;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:420;stroke-dashoffset:420}
+  .aq-area{fill:url(#aqg);opacity:0}
+  .aq-feats{display:flex;flex-wrap:wrap;gap:7px}
+  .aq-feats span{font-size:12px;font-weight:600;color:#D9E8B8;background:rgba(217,232,184,.07);border:1px solid rgba(217,232,184,.14);padding:6px 10px;border-radius:100px}
+  .aq-bot{display:flex;flex-direction:column;gap:10px}
+  .aq-go{border:none;border-radius:12px;padding:15px;font-size:15.5px;font-weight:700;font-family:inherit;background:#2FBF71;color:#060A08;box-shadow:0 18px 50px -14px rgba(47,191,113,.6)}
+  .aq-go:active{transform:scale(.98)}
+  .aq-more{text-align:center;font-size:13px;color:#93A69B;text-decoration:none;padding:4px}
+  .aq-more b{color:#E9EFEA;font-weight:600}
+  .aq-dots{display:flex;justify-content:center;gap:6px;font-size:11px;color:#5B6E63}
+  /* secuencia de entrada */
+  .aq-a{opacity:0;transform:translateY(16px)}
+  .aq-intro.play .aq-a{animation:aqUp .8s cubic-bezier(.16,1,.3,1) forwards}
+  .aq-intro.play .d1{animation-delay:.15s}.aq-intro.play .d2{animation-delay:.55s}.aq-intro.play .d3{animation-delay:1.05s}
+  .aq-intro.play .d4{animation-delay:1.35s}.aq-intro.play .d5{animation-delay:1.65s}.aq-intro.play .d6{animation-delay:1.95s}
+  .aq-intro.play .aq-line{animation:aqDraw 1.6s 1.5s cubic-bezier(.65,0,.35,1) forwards}
+  .aq-intro.play .aq-area{animation:aqFade .8s 2.4s ease forwards}
+  .aq-intro.play .aq-feats span{animation:aqUp .6s cubic-bezier(.16,1,.3,1) both}
+  .aq-intro.play .aq-feats span:nth-child(1){animation-delay:2.0s}.aq-intro.play .aq-feats span:nth-child(2){animation-delay:2.12s}.aq-intro.play .aq-feats span:nth-child(3){animation-delay:2.24s}
+  .aq-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:#2FBF71;filter:blur(90px);opacity:.18;top:-80px;right:-90px;animation:aqBreath 6s ease-in-out infinite;pointer-events:none}
+}
+@keyframes aqUp{to{opacity:1;transform:none}}
+@keyframes aqPop{from{opacity:0;transform:scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes aqDraw{to{stroke-dashoffset:0}}
+@keyframes aqFade{to{opacity:.9}}
+@keyframes aqBreath{50%{opacity:.3;transform:scale(1.1)}}
+@media(prefers-reduced-motion:reduce){
+  .aq-intro,.aq-intro *{animation:none !important;transition:none !important}
+  .aq-a{opacity:1;transform:none}.aq-line{stroke-dashoffset:0}.aq-area{opacity:.9}
+}
+
+/* ===== Fase 1 · Interior con la paleta de la landing (carbón · esmeralda · niebla · alba) ===== */
+:root{
+  --carbon:#060A08; --carbon-2:#0A100D; --carbon-3:#0E1512; --niebla:#F4F7F5; --alba:#D9E8B8;
+  --esm:#2FBF71; --esm-2:#77E2A4; --esm-txt:#178A4C;
+  --bg:#F4F7F5; --ink:#0B120E; --muted:#5B6E63; --line:#E1E8E3; --line2:#EDF2EE; --soft:#EEF3EF;
+  --emer:#178A4C; --emer-d:#0F6E3B; --lime:#2FBF71; --good:#22A862; --good-bg:#E2F5EA;
+  --mono:ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;
+}
+.side{background:var(--carbon);color:#93A69B;background-image:linear-gradient(rgba(233,239,234,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(233,239,234,.035) 1px,transparent 1px);background-size:28px 28px}
+.brand{border-bottom-color:rgba(233,239,234,.08)}
+.brand small{color:#5B6E63}
+.logo{background:linear-gradient(135deg,var(--esm),var(--esm-txt));color:#fff}
+.nav button{color:#93A69B;position:relative}
+.nav button:hover{background:rgba(233,239,234,.05);color:#E9EFEA}
+.nav button.on{background:rgba(47,191,113,.13);color:#E9EFEA}
+.nav button.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--esm)}
+.side .who{border-top-color:rgba(233,239,234,.08);color:#5B6E63}
+.side .who b{color:#E9EFEA}
+.side .who .modo{background:rgba(47,191,113,.16);color:var(--esm-2)}
+.btn.primary{background:var(--esm);border-color:var(--esm);color:var(--carbon)}
+.btn.primary:hover{background:var(--esm-2);border-color:var(--esm-2)}
+.kpi .lab,.panel .hd .mut,.fld label,.tbl th,.dt-cell .k{font-family:var(--mono);letter-spacing:.08em;font-weight:500}
+.kpi .lab{font-size:10.5px}
+.kpi .delta{color:var(--esm-txt);font-weight:500}
+.kpi.hero{background:var(--carbon);border-color:var(--carbon);color:#E9EFEA;position:relative;overflow:hidden}
+.kpi.hero::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:var(--esm);filter:blur(60px);opacity:.22;top:-70px;right:-60px}
+.kpi.hero .lab{color:#93A69B}.kpi.hero .val small{color:#93A69B}.kpi.hero .delta{color:var(--esm-2)}
+.bar-fill{background:linear-gradient(90deg,var(--esm),var(--esm-txt))}
+.sec-title{color:var(--esm-txt)}
+.note{background:#EEF6F0;border-color:#D3E8D9;color:#1F5A3A}
+.trend{background:var(--carbon);border-color:var(--carbon);color:#E9EFEA;position:relative;overflow:hidden}
+.trend .hd{border-bottom-color:rgba(233,239,234,.08)}
+.trend .hd .mut,.trend .meta,.trend .tl{color:#93A69B}
+.trend .meta b{color:#E9EFEA}
+.trend svg{height:160px}
+.tbl tbody tr:hover{background:#F2F7F3}
+.toast{background:var(--carbon)}
+.trend{margin-bottom:16px}
+@media(max-width:760px){
+  .grid-kpi{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:13px 14px}.kpi .val{font-size:24px}
+  .nav button.on::before{display:none}
+  .trend svg{height:130px}
+}
 </style>
 </head>
 <body>
 <div class="loader" id="loader">Cargando…</div>
 
 <div class="login" id="login">
+
+  <!-- ===== Intro móvil: lema del producto (solo ≤900px) ===== -->
+  <section class="aq-intro" id="aqIntro" aria-label="Bienvenida a Ae Quality">
+    <span class="aq-glow"></span>
+    <div class="aq-top">
+      <div class="aq-brand"><div class="logo">Ae</div>Ae Quality</div>
+      <button class="aq-skip" id="aqSkip" type="button">Saltar</button>
+    </div>
+    <div class="aq-mid">
+      <div class="aq-kick aq-a d1">Calidad post-cosecha · Enterprise</div>
+      <h2 class="aq-h"><span class="aq-a d1">La calidad</span><span class="aq-a d1">no se promete.</span><span class="aq-a d2 em">Se demuestra.</span></h2>
+      <p class="aq-p aq-a d3">Inspección, trazabilidad y decisión — del frigorífico al comité de gerencia — en una sola plataforma.</p>
+      <div class="aq-card aq-a d4" aria-hidden="true">
+        <div class="hd"><span>Score de calidad · 14 días</span><span style="color:#77E2A4">● en vivo</span></div>
+        <div class="sc">94,2<small>▲ 1,8 pts</small></div>
+        <svg viewBox="0 0 300 62" preserveAspectRatio="none">
+          <defs><linearGradient id="aqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FBF71" stop-opacity=".45"/><stop offset="1" stop-color="#2FBF71" stop-opacity="0"/></linearGradient></defs>
+          <path class="aq-area" d="M0 52 L28 44 L52 56 L84 38 L110 46 L140 28 L166 36 L196 18 L222 30 L254 10 L278 20 L300 8 L300 62 L0 62 Z"/>
+          <path class="aq-line" d="M0 52 L28 44 L52 56 L84 38 L110 46 L140 28 L166 36 L196 18 L222 30 L254 10 L278 20 L300 8"/>
+        </svg>
+      </div>
+      <div class="aq-feats"><span>Captura offline</span><span>Scoring automático</span><span>Reportería ejecutiva</span></div>
+    </div>
+    <div class="aq-bot aq-a d6">
+      <button class="aq-go" id="aqGo" type="button">Iniciar sesión</button>
+      <a class="aq-more" href="https://automatizaesto.com/agroquality/" target="_blank" rel="noopener">¿Nuevo aquí? <b>Conoce Ae Quality →</b></a>
+      <div class="aq-dots">Paltas · Uva · Berries — Hecho en Perú</div>
+    </div>
+  </section>
   <!-- ===== Formulario ===== -->
   <div class="lx-form">
     <div class="lx-top">
@@ -277,6 +416,7 @@ button{font-family:inherit;cursor:pointer}
         <button class="lx-btn primary" id="lg_btn">Iniciar sesión</button>
         <div class="lx-err bad" id="lg_err" role="alert" aria-live="polite"></div>
         <div class="lx-switch">¿No tienes cuenta? <button class="lx-link" id="go_reg">Crear cuenta →</button></div>
+        <div class="lx-switch" style="margin-top:10px"><button class="lx-link aq-again" id="aq_again" type="button" style="display:none;color:#5B6E63;font-weight:500">¿Qué es Ae Quality? Ver introducción</button></div>
       </div>
 
       <!-- Crear cuenta -->
@@ -620,19 +760,20 @@ function trendPanel(list){
   const d=trendData(list);
   if(d.length<2) return "";
   const W=640,H=120,P=6, vals=d.map(x=>x.cal);
-  const min=Math.min(...vals,70), max=Math.max(...vals,100), rng=(max-min)||1;
+  const min=Math.max(0,Math.floor(Math.min(...vals)-3)), max=Math.min(100,Math.ceil(Math.max(...vals)+2)), rng=(max-min)||1;
   const X=i=>P+i*((W-2*P)/(d.length-1)), Y=v=>H-P-((v-min)/rng)*(H-2*P);
   const pts=d.map((x,i)=>`${X(i).toFixed(1)} ${Y(x.cal).toFixed(1)}`);
   const linea="M"+pts.join(" L"), area=linea+` L${W-P} ${H-P} L${P} ${H-P} Z`;
   const ult=d[d.length-1].cal, prev=d[d.length-2].cal, delta=+(ult-prev).toFixed(1);
-  const signo=delta>=0?"▲":"▼", col=delta>=0?"var(--good)":"var(--poor)";
+  const signo=delta>=0?"▲":"▼", col=delta>=0?"#77E2A4":"#F08A5D";
   return `<div class="panel trend"><div class="hd"><h3>Tendencia de calidad</h3><span class="mut">por semana de ingreso</span></div>
     <div class="bd">
       <div class="meta"><div>Última semana<b>${ult}</b></div><div>Variación<b style="color:${col}">${signo} ${Math.abs(delta)}</b></div><div>Semanas<b>${d.length}</b></div></div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-        <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--emer)" stop-opacity=".22"/><stop offset="1" stop-color="var(--emer)" stop-opacity="0"/></linearGradient></defs>
-        <path d="${area}" fill="url(#tg)"/><path d="${linea}" fill="none" stroke="var(--emer)" stroke-width="2.5"/>
-        ${d.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.cal).toFixed(1)}" r="2.5" fill="var(--emer)"/>`).join("")}
+        <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FBF71" stop-opacity=".55"/><stop offset="1" stop-color="#2FBF71" stop-opacity="0"/></linearGradient></defs>
+        ${[.25,.5,.75].map(f=>`<line x1="0" x2="${W}" y1="${(H*f).toFixed(1)}" y2="${(H*f).toFixed(1)}" stroke="rgba(233,239,234,.07)" stroke-width="1"/>`).join("")}
+        <path d="${area}" fill="url(#tg)"/><path d="${linea}" fill="none" stroke="#77E2A4" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        ${d.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.cal).toFixed(1)}" r="2.5" fill="#77E2A4"/>`).join("")}
       </svg>
       <div class="tl"><span>${d[0].semana}</span><span>${d[d.length-1].semana}</span></div>
     </div></div>`;
@@ -665,7 +806,7 @@ function renderGerencia(){
   <div class="grid-kpi">
     <div class="kpi"><div class="lab">Inspecciones</div><div class="val">${list.length}</div><div class="delta">en el período</div></div>
     <div class="kpi"><div class="lab">Pallets auditados</div><div class="val">${totPallets}</div><div class="delta">${totCajas.toLocaleString("es-PE")} cajas</div></div>
-    <div class="kpi"><div class="lab">Aprobación (Good+Fair)</div><div class="val">${pct.good+pct.fair}<small>%</small></div><div class="delta">${pct.poor}% Poor (rechazo)</div></div>
+    <div class="kpi hero"><div class="lab">Aprobación (Good+Fair)</div><div class="val">${pct.good+pct.fair}<small>%</small></div><div class="delta">${pct.poor}% Poor (rechazo)</div></div>
     <div class="kpi"><div class="lab">Defecto principal</div><div class="val" style="font-size:18px;line-height:1.2">${defArr.length?defArr[0][0]:"—"}</div><div class="delta">${defArr.length?defArr[0][1]+" pallets":""}</div></div>
   </div>
   <div id="aiBox"></div>
@@ -1129,7 +1270,7 @@ async function guardarDraft(){
 
 /* ===== Componentes ===== */
 function donut(pct){
-  const seg=[["good","#22A65A",pct.good],["fair","#E0B100",pct.fair],["poor","#E2602A",pct.poor]];
+  const seg=[["good","#22A862",pct.good],["fair","#E0B100",pct.fair],["poor","#E2602A",pct.poor]];
   const tot=pct.good+pct.fair+pct.poor||1; let acc=0; const R=54,C=2*Math.PI*R;
   const arcs=seg.map(([k,col,val])=>{const frac=val/tot;const dash=`${frac*C} ${C}`;const off=-acc*C;acc+=frac;
     return `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${col}" stroke-width="20" stroke-dasharray="${dash}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)"/>`;}).join("");
@@ -1374,9 +1515,23 @@ async function entrar(email,pass,remember){
 }
 function _vista(id){ ["form_login","form_reg","form_forgot","form_newpass"].forEach(f=>document.getElementById(f).style.display=f===id?"":"none"); }
 function _cargando(btn,on,txt){ btn.disabled=on; btn.innerHTML= on ? '<span class="spin"></span> '+txt : btn.dataset.label; }
+
+// ===== Intro móvil: se muestra la 1.ª vez en el dispositivo; "Saltar"/"Iniciar sesión" la cierran =====
+function aqIntro(force){
+  const el=document.getElementById("aqIntro"); if(!el) return;
+  if(!window.matchMedia("(max-width:900px)").matches){ el.classList.add("gone"); return; }
+  let visto=false; try{ visto=localStorage.getItem("aq_intro_v1")==="1"; }catch(e){}
+  if(visto && !force){ el.classList.add("gone"); return; }
+  el.classList.remove("gone","out"); void el.offsetWidth; el.classList.remove("play"); void el.offsetWidth; el.classList.add("play");
+  const cerrar=()=>{ try{ localStorage.setItem("aq_intro_v1","1"); }catch(e){}
+    el.classList.add("out"); setTimeout(()=>{ el.classList.add("gone"); const i=document.getElementById("lg_email"); if(i && !i.value) i.focus({preventScroll:true}); },650); };
+  document.getElementById("aqGo").onclick=cerrar; document.getElementById("aqSkip").onclick=cerrar;
+}
 function mostrarLogin(){
   document.getElementById("loader").style.display="none";
   document.getElementById("login").classList.add("show");
+  aqIntro(false);
+  const _ag=document.getElementById("aq_again"); if(_ag) _ag.onclick=()=>aqIntro(true);
   const $=id=>document.getElementById(id);
   [["lg_btn","Iniciar sesión"],["rg_btn","Crear cuenta"],["fg_btn","Enviar enlace"],["nw_btn","Guardar y entrar"]].forEach(([id,l])=>$(id).dataset.label=l);
 
