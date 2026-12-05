@@ -232,6 +232,28 @@ button{font-family:inherit;cursor:pointer}
 .aic .chat button{background:#2FBF71;color:#06140C;border:none;border-radius:10px;padding:0 16px;font-family:'Sora';font-weight:700;font-size:13px;cursor:pointer}
 .aic .resp{margin-top:10px;font-size:13px;line-height:1.55;color:#CFE6D8;background:rgba(255,255,255,.04);border-radius:10px;padding:11px 13px;display:none}
 .aic .resp.show{display:block}
+html:not([data-theme="dark"]) .aic{background:linear-gradient(160deg,#F1F9F4,#FFFFFF);border-color:#CFE8D8;color:var(--ink)}
+html:not([data-theme="dark"]) .aic .ah b{color:var(--ink)}
+html:not([data-theme="dark"]) .aic .badge.ia{background:rgba(47,191,113,.15);color:#178A4C}
+html:not([data-theme="dark"]) .aic .badge.auto{background:#E8EFEA;color:#5B6E63}
+html:not([data-theme="dark"]) .aic .texto{color:#24372C}
+html:not([data-theme="dark"]) .aic .chat{border-top-color:#DDEBE2}
+html:not([data-theme="dark"]) .aic .chat input{background:#fff;border-color:#D5E3DA;color:var(--ink)}
+html:not([data-theme="dark"]) .aic .resp{background:#EEF6F1;color:#24372C}
+/* ===== Sesión única ===== */
+.ss-ov{position:fixed;inset:0;z-index:600;background:rgba(6,10,8,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px}
+.ss-ov.show{display:flex}
+.ss-card{background:#fff;color:#0B120E;width:100%;max-width:420px;border-radius:18px;padding:26px 24px 22px;box-shadow:0 24px 70px rgba(0,0,0,.35);font-family:'Inter',sans-serif}
+.ss-ic{width:44px;height:44px;border-radius:12px;background:#E3F5EA;color:#178A4C;display:grid;place-items:center;font-size:22px;margin-bottom:14px}
+.ss-card h3{font-family:'Sora';font-size:19px;line-height:1.2;margin-bottom:8px;letter-spacing:-.02em}
+.ss-card p{color:#5B6E63;font-size:14px;line-height:1.5}
+.ss-dev{display:flex;align-items:center;gap:10px;background:#F4F7F5;border:1px solid #E1E8E3;border-radius:12px;padding:11px 13px;margin:16px 0 18px;font-size:13px}
+.ss-dev b{display:block;font-size:13.5px}.ss-dev span{color:#5B6E63;font-size:12px}
+.ss-btns{display:flex;flex-direction:column;gap:9px}
+.ss-btns button{border-radius:11px;padding:13px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid #E1E8E3;background:#fff;color:#0B120E}
+.ss-btns button.pri{background:#2FBF71;border-color:#2FBF71;color:#060A08}
+.ss-btns button:disabled{opacity:.6;cursor:default}
+.ss-nota{font-size:11.5px;color:#7A8B81;margin-top:12px;text-align:center}
 /* ===== Estado de red / offline ===== */
 .net{font-size:11.5px;font-weight:600;padding:7px 12px;border-radius:100px;font-family:'Sora'}
 .net.off{background:#FBE7DC;color:#B5431A}
@@ -326,16 +348,18 @@ button{font-family:inherit;cursor:pointer}
 .kpi .lab,.panel .hd .mut,.fld label,.tbl th,.dt-cell .k{font-family:var(--mono);letter-spacing:.08em;font-weight:500}
 .kpi .lab{font-size:10.5px}
 .kpi .delta{color:var(--esm-txt);font-weight:500}
-.kpi.hero{background:var(--carbon);border-color:var(--carbon);color:#E9EFEA;position:relative;overflow:hidden}
-.kpi.hero::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:var(--esm);filter:blur(60px);opacity:.22;top:-70px;right:-60px}
-.kpi.hero .lab{color:#93A69B}.kpi.hero .val small{color:#93A69B}.kpi.hero .delta{color:var(--esm-2)}
+.kpi.hero{background:linear-gradient(150deg,#E3F5EA,#F6FBF7);border-color:#BFE5CD;position:relative;overflow:hidden}
+html[data-theme="dark"] .kpi.hero{color:#E9EFEA}
+.kpi.hero::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:var(--esm);filter:blur(60px);opacity:.18;top:-70px;right:-60px}
+.kpi.hero .lab{color:#3F6B52}.kpi.hero .delta{color:var(--esm-txt)}
+html[data-theme="dark"] .kpi.hero .lab,html[data-theme="dark"] .kpi.hero .val small{color:#93A69B}html[data-theme="dark"] .kpi.hero .delta{color:var(--esm-2)}
 .bar-fill{background:linear-gradient(90deg,var(--esm),var(--esm-txt))}
 .sec-title{color:var(--esm-txt)}
 .note{background:#EEF6F0;border-color:#D3E8D9;color:#1F5A3A}
-.trend{background:var(--carbon);border-color:var(--carbon);color:#E9EFEA;position:relative;overflow:hidden}
-.trend .hd{border-bottom-color:rgba(233,239,234,.08)}
-.trend .hd .mut,.trend .meta,.trend .tl{color:#93A69B}
-.trend .meta b{color:#E9EFEA}
+.trend{position:relative;overflow:hidden}
+:root{--tr-line:#1FA862;--tr-fill:#2FBF71;--tr-grid:rgba(11,18,14,.07)}
+html[data-theme="dark"] :is(.app,.scrim){--tr-line:#77E2A4;--tr-grid:rgba(233,239,234,.07)}
+.tr-line{stroke:var(--tr-line)}.tr-pt{fill:var(--tr-line)}.tr-grid{stroke:var(--tr-grid)}.tr-stop{stop-color:var(--tr-fill)}
 .trend svg{height:160px}
 .tbl tbody tr:hover{background:#F2F7F3}
 .toast{background:var(--carbon)}
@@ -577,6 +601,13 @@ html[data-theme="dark"] .toast{border:1px solid var(--line)}
 
 <div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
+<div class="ss-ov" id="ssOv" role="dialog" aria-modal="true" aria-labelledby="ssTit"><div class="ss-card">
+  <div class="ss-ic" id="ssIc">⇄</div>
+  <h3 id="ssTit"></h3><p id="ssTxt"></p>
+  <div class="ss-dev" id="ssDev"></div>
+  <div class="ss-btns" id="ssBtns"></div>
+  <div class="ss-nota" id="ssNota"></div>
+</div></div>
 
 <script>
 /* ===== Estado / API ===== */
@@ -589,6 +620,9 @@ async function api(path,opts={}){
   if(TOKEN) headers["Authorization"]="Bearer "+TOKEN;
   const r=await fetch(path,{method:opts.method||"GET",headers,
     body:opts.body?JSON.stringify(opts.body):undefined});
+  if(r.status===409){ const t=await r.text(); let j=null; try{ j=JSON.parse(t).detail; }catch(e){}
+    if(j&&j.codigo==="sesion_reemplazada"){ sesionReemplazada(j); throw new Error("Sesión abierta en otro dispositivo."); }
+    throw new Error(t||"HTTP 409"); }
   if(!r.ok) throw new Error((await r.text())||("HTTP "+r.status));
   const ct=r.headers.get("content-type")||"";
   return ct.includes("json")?r.json():r.text();
@@ -803,15 +837,15 @@ function trendPanel(list){
   const pts=d.map((x,i)=>`${X(i).toFixed(1)} ${Y(x.cal).toFixed(1)}`);
   const linea="M"+pts.join(" L"), area=linea+` L${W-P} ${H-P} L${P} ${H-P} Z`;
   const ult=d[d.length-1].cal, prev=d[d.length-2].cal, delta=+(ult-prev).toFixed(1);
-  const signo=delta>=0?"▲":"▼", col=delta>=0?"#77E2A4":"#F08A5D";
+  const signo=delta>=0?"▲":"▼", col=delta>=0?"var(--good-txt)":"var(--poor-txt)";
   return `<div class="panel trend"><div class="hd"><h3>Tendencia de calidad</h3><span class="mut">por semana de ingreso</span></div>
     <div class="bd">
       <div class="meta"><div>Última semana<b>${ult}</b></div><div>Variación<b style="color:${col}">${signo} ${Math.abs(delta)}</b></div><div>Semanas<b>${d.length}</b></div></div>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-        <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FBF71" stop-opacity=".55"/><stop offset="1" stop-color="#2FBF71" stop-opacity="0"/></linearGradient></defs>
-        ${[.25,.5,.75].map(f=>`<line x1="0" x2="${W}" y1="${(H*f).toFixed(1)}" y2="${(H*f).toFixed(1)}" stroke="rgba(233,239,234,.07)" stroke-width="1"/>`).join("")}
-        <path d="${area}" fill="url(#tg)"/><path d="${linea}" fill="none" stroke="#77E2A4" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-        ${d.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.cal).toFixed(1)}" r="2.5" fill="#77E2A4"/>`).join("")}
+        <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop class="tr-stop" offset="0" stop-color="#2FBF71" stop-opacity=".4"/><stop class="tr-stop" offset="1" stop-color="#2FBF71" stop-opacity="0"/></linearGradient></defs>
+        ${[.25,.5,.75].map(f=>`<line x1="0" x2="${W}" y1="${(H*f).toFixed(1)}" y2="${(H*f).toFixed(1)}" class="tr-grid" stroke="rgba(233,239,234,.07)" stroke-width="1"/>`).join("")}
+        <path d="${area}" fill="url(#tg)"/><path class="tr-line" d="${linea}" fill="none" stroke="#77E2A4" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        ${d.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.cal).toFixed(1)}" r="2.5" class="tr-pt" fill="#77E2A4"/>`).join("")}
       </svg>
       <div class="tl"><span>${d[0].semana}</span><span>${d[d.length-1].semana}</span></div>
     </div></div>`;
@@ -878,7 +912,7 @@ function renderGerencia(){
 async function cargarIA(){
   const box=document.getElementById("aiBox"); if(!box) return;
   box.innerHTML=`<div class="aic"><div class="ah"><span>✦</span><b>AutomatizaEsto AI</b></div>
-    <div class="texto" id="aiTxt" style="color:#9DB3A5">Analizando la campaña…</div>
+    <div class="texto" id="aiTxt" style="opacity:.7">Analizando la campaña…</div>
     <div class="chat"><div class="fila">
       <input id="aiQ" placeholder="Pregúntale sobre tu calidad… ej.: ¿qué defecto sube más?">
       <button id="aiSend">Preguntar</button></div>
@@ -895,7 +929,7 @@ async function cargarIA(){
   // Resumen
   try{
     const r=await api("/api/ai/resumen");
-    const t=document.getElementById("aiTxt"); t.textContent=r.texto; t.style.color="";
+    const t=document.getElementById("aiTxt"); t.textContent=r.texto; t.style.opacity="";
     const ah=box.querySelector(".ah");
     const b=document.createElement("span"); b.className="badge "+(r.fuente==="ia"?"ia":"auto");
     b.textContent=r.fuente==="ia"?"IA":"Resumen automático"; ah.appendChild(b);
@@ -1448,7 +1482,7 @@ async function arrancarApp(){
   const esSaas=MODO==="saas", wp=document.getElementById("whoPass"), wo=document.getElementById("whoOut");
   wp.style.display=esSaas?"":"none"; wo.style.display=esSaas?"":"none";
   wp.onclick=cambiarPass;
-  wo.onclick=async()=>{ try{ if(SUPA) await SUPA.auth.signOut(); }catch(e){} location.reload(); };
+  wo.onclick=async()=>{ try{ await api("/api/sesion",{method:"DELETE"}); }catch(e){} await _salirLocal(); location.reload(); };
   document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
   document.getElementById("btnNew").onclick=()=>setView("nueva");
   document.getElementById("btnExport").onclick=exportCSV;
@@ -1526,7 +1560,7 @@ async function init(){
     SUPA.auth.onAuthStateChange(ev=>{ if(ev==="PASSWORD_RECOVERY") recuperando=true; });
     const {data}=await SUPA.auth.getSession();
     if(data.session && recuperando){ mostrarLogin(); _vista("form_newpass"); }
-    else if(data.session){ TOKEN=data.session.access_token; await cargar(); arrancarApp(); }
+    else if(data.session){ TOKEN=data.session.access_token; await entrarApp(); }
     else {
       mostrarLogin();
       if(errEnlace){
@@ -1549,12 +1583,83 @@ async function entrar(email,pass,remember){
   }
   const {data,error}=await SUPA.auth.signInWithPassword({email,password:pass});
   if(error) throw error;
-  TOKEN=data.session.access_token; await cargar(); await arrancarApp();
+  TOKEN=data.session.access_token; await entrarApp();
 }
 function _vista(id){ ["form_login","form_reg","form_forgot","form_newpass"].forEach(f=>document.getElementById(f).style.display=f===id?"":"none"); }
 function _cargando(btn,on,txt){ btn.disabled=on; btn.innerHTML= on ? '<span class="spin"></span> '+txt : btn.dataset.label; }
 
 
+
+// ===== Sesión única por cuenta =====
+// Al entrar se "reclama" la sesión. Si la cuenta está activa en otro dispositivo,
+// el usuario elige: continuar aquí (cierra la otra) o seguir en el otro (sale de aquí).
+// Si otro dispositivo toma la sesión, este recibe 409 y muestra el aviso.
+function _dispositivo(){
+  const u=navigator.userAgent;
+  const nav=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Chrome\//.test(u)?"Chrome":/Firefox\//.test(u)?"Firefox":/Safari\//.test(u)?"Safari":"Navegador";
+  const so=/iPhone/.test(u)?"iPhone":/iPad/.test(u)?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows":/Mac OS X/.test(u)?"Mac":/Linux/.test(u)?"Linux":"";
+  return so?nav+" · "+so:nav;
+}
+function _hace(ts){ const d=ts?Math.max(0,(Date.now()-new Date(ts).getTime())/60000):null;
+  if(d===null||isNaN(d)) return ""; if(d<1) return "activa ahora"; if(d<60) return "activa hace "+Math.round(d)+" min";
+  return "activa hace "+Math.round(d/60)+" h"; }
+function _ssMostrar({ic,tit,txt,dev,cuando,botones,nota}){
+  const $=id=>document.getElementById(id);
+  $("ssIc").textContent=ic; $("ssTit").textContent=tit; $("ssTxt").textContent=txt;
+  $("ssDev").style.display=dev?"":"none";
+  $("ssDev").innerHTML=dev?`<span class="ss-emo" style="font-size:20px">${/iPhone|Android|iPad/.test(dev)?"📱":"💻"}</span><div><b class="ss-dn"></b><span class="ss-dc"></span></div>`:"";
+  if(dev){ $("ssDev").querySelector(".ss-dn").textContent=dev; $("ssDev").querySelector(".ss-dc").textContent=cuando||""; }
+  $("ssNota").textContent=nota||"";
+  const cont=$("ssBtns"); cont.innerHTML="";
+  botones.forEach(b=>{ const el=document.createElement("button"); el.type="button"; el.textContent=b.t; if(b.pri) el.className="pri";
+    el.onclick=async()=>{ cont.querySelectorAll("button").forEach(x=>x.disabled=true); try{ await b.fn(); }finally{ cont.querySelectorAll("button").forEach(x=>x.disabled=false); } };
+    cont.appendChild(el); });
+  $("ssOv").classList.add("show");
+}
+function _ssOcultar(){ document.getElementById("ssOv").classList.remove("show"); }
+async function _salirLocal(){ try{ if(SUPA) await SUPA.auth.signOut({scope:"local"}); }catch(e){} TOKEN=null; }
+async function _reclamar(forzar){
+  const r=await fetch("/api/sesion/reclamar",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+TOKEN},
+    body:JSON.stringify({dispositivo:_dispositivo(),forzar:!!forzar})});
+  if(!r.ok) return {ok:true};            // si falla, no bloqueamos el acceso
+  return r.json();
+}
+// Devuelve true si se puede entrar en este dispositivo.
+async function sesionUnica(){
+  if(MODO!=="saas"||!TOKEN) return true;
+  let res; try{ res=await _reclamar(false); }catch(e){ return true; }
+  if(res.ok) return true;
+  document.getElementById("loader").style.display="none";
+  return new Promise(resolve=>{
+    _ssMostrar({ic:"⇄", tit:"Tu cuenta está abierta en otro dispositivo",
+      txt:"Ae Quality permite una sesión por cuenta. ¿Dónde quieres continuar?",
+      dev:res.dispositivo, cuando:_hace(res.visto_en),
+      nota:"Las inspecciones pendientes de sincronizar se conservan en cada dispositivo.",
+      botones:[
+        {t:"Continuar aquí y cerrar la otra sesión", pri:true, fn:async()=>{ try{ await _reclamar(true); }catch(e){} _ssOcultar(); resolve(true); }},
+        {t:"Seguir en el otro dispositivo", fn:async()=>{ await _salirLocal(); _ssOcultar(); mostrarLogin(); _vista("form_login"); const lb=document.getElementById("lg_btn"); if(lb&&lb.dataset.label) _cargando(lb,false);
+          const e=document.getElementById("lg_err"); e.className="lx-err ok"; e.textContent="Listo: sigues trabajando en el otro dispositivo."; resolve(false); }}
+      ]});
+  });
+}
+let _ssExpulsado=false;
+function sesionReemplazada(info){
+  if(_ssExpulsado) return; _ssExpulsado=true;
+  clearInterval(window._ssLatido);
+  _ssMostrar({ic:"🔒", tit:"Se abrió tu sesión en otro dispositivo",
+    txt:"Por seguridad, tu cuenta solo puede estar activa en un lugar a la vez. Esta sesión se cerró.",
+    dev:info&&info.dispositivo, cuando:info?_hace(info.visto_en):"",
+    nota:"Si no fuiste tú, cambia tu contraseña al volver a entrar.",
+    botones:[{t:"Volver a iniciar sesión aquí", pri:true, fn:async()=>{ await _salirLocal(); location.reload(); }}]});
+}
+// Latido: mantiene la sesión como "activa" y detecta pronto si otro dispositivo la tomó.
+function sesionLatido(){
+  if(MODO!=="saas") return;
+  const ping=()=>{ if(document.visibilityState==="visible" && TOKEN && navigator.onLine) api("/api/sesion/ping").catch(()=>{}); };
+  window._ssLatido=setInterval(ping,120000);
+  document.addEventListener("visibilitychange",ping);
+}
+async function entrarApp(){ if(!(await sesionUnica())) return; await cargar(); await arrancarApp(); sesionLatido(); }
 // ===== Tema claro / oscuro / auto (se guarda en el dispositivo) =====
 function aqTema(t){
   if(!t){ try{ t=localStorage.getItem("aq_tema")||"claro"; }catch(e){ t="claro"; } }
@@ -1641,7 +1746,7 @@ function mostrarLogin(){
       history.replaceState(null,"",location.pathname+location.search);
       err.className="lx-err ok"; err.textContent="Contraseña actualizada ✓ Entrando…";
       const {data}=await SUPA.auth.getSession();
-      TOKEN=data.session.access_token; await cargar(); await arrancarApp();
+      TOKEN=data.session.access_token; await entrarApp();
     }catch(e){
       const m=e.message||"";
       err.textContent=/different from the old/i.test(m)?"La nueva contraseña debe ser distinta de la anterior.":(m||"No se pudo actualizar la contraseña.");
