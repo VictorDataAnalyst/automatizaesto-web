@@ -304,7 +304,7 @@ def ai_chat(body: ChatIn, user=Depends(usuario_actual)):
     if not pregunta:
         raise HTTPException(400, "Escribe una pregunta.")
     pnl = panel_mod.resumen(DB.listar_inspecciones(org_id))
-    return ia_mod.chat(pregunta, pnl)
+    return ia_mod.chat(pregunta, pnl, org_id=org_id)
 
 
 # ---------------------------------------------------------------------
