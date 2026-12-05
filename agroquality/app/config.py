@@ -28,3 +28,9 @@ STORAGE_BUCKET = os.environ.get("AGROQUALITY_BUCKET", "agroquality-fotos")
 # Modo SaaS solo si está todo lo mínimo para auth + persistencia.
 MODO_SAAS = bool(SUPABASE_URL and SUPABASE_SERVICE_KEY and SUPABASE_JWT_SECRET)
 MODO = "saas" if MODO_SAAS else "demo"
+
+# Sesión única por cuenta (tabla aq_sesion_activa, migración 005).
+# AQ_SESION_UNICA=0 la desactiva sin tocar código.
+SESION_UNICA = os.environ.get("AQ_SESION_UNICA", "1") != "0"
+# Minutos sin actividad para dar por abandonada la otra sesión (se reemplaza sin preguntar).
+SESION_INACTIVA_MIN = int(os.environ.get("AQ_SESION_INACTIVA_MIN", "15"))

@@ -17,7 +17,8 @@ from pydantic import BaseModel
 import os
 
 import config
-from auth import usuario_actual
+from auth import usuario_actual, usuario_token
+import sesion as sesion_mod
 from db import DB
 from seed import score_de
 import panel as panel_mod
@@ -96,6 +97,37 @@ def config_publica():
     return {"modo": config.MODO,
             "supabase_url": config.SUPABASE_URL or None,
             "supabase_anon_key": config.SUPABASE_ANON_KEY or None}
+
+
+# ---------------------------------------------------------------------
+# Sesión única por cuenta
+# ---------------------------------------------------------------------
+class SesionIn(BaseModel):
+    dispositivo: str | None = None
+    forzar: bool = False
+
+
+@app.post("/api/sesion/reclamar")
+def sesion_reclamar(body: SesionIn, user=Depends(usuario_token)):
+    try:
+        return sesion_mod.reclamar(user, user.get("token", ""), body.dispositivo, body.forzar)
+    except httpx.HTTPError:
+        # Sin la tabla (migración 005 pendiente) no bloqueamos el acceso.
+        return {"ok": True, "aviso": "sesion_unica_no_disponible"}
+
+
+@app.get("/api/sesion/ping")
+def sesion_ping(user=Depends(usuario_actual)):
+    return {"ok": True}
+
+
+@app.delete("/api/sesion")
+def sesion_liberar(user=Depends(usuario_token)):
+    try:
+        sesion_mod.liberar(user)
+    except httpx.HTTPError:
+        pass
+    return {"ok": True}
 
 
 @app.get("/api/estado")
