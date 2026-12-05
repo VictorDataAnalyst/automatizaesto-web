@@ -1652,11 +1652,11 @@ function sesionReemplazada(info){
     nota:"Si no fuiste tú, cambia tu contraseña al volver a entrar.",
     botones:[{t:"Volver a iniciar sesión aquí", pri:true, fn:async()=>{ await _salirLocal(); location.reload(); }}]});
 }
-// Latido: mantiene la sesión como "activa" y detecta pronto si otro dispositivo la tomó.
+// Latido cada 30 s: mantiene la sesión como "activa" y detecta pronto si otro dispositivo la tomó.
 function sesionLatido(){
   if(MODO!=="saas") return;
   const ping=()=>{ if(document.visibilityState==="visible" && TOKEN && navigator.onLine) api("/api/sesion/ping").catch(()=>{}); };
-  window._ssLatido=setInterval(ping,120000);
+  window._ssLatido=setInterval(ping,30000);
   document.addEventListener("visibilitychange",ping);
 }
 async function entrarApp(){ if(!(await sesionUnica())) return; await cargar(); await arrancarApp(); sesionLatido(); }
