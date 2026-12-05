@@ -346,7 +346,44 @@ button{font-family:inherit;cursor:pointer}
   .nav button.on::before{display:none}
   .trend svg{height:130px}
 }
+
+/* ===== Fase 2 · Tema claro / oscuro (solo dentro de la app; el login se queda claro) ===== */
+:root{--good-txt:#147A41;--fair-txt:#8A6D00;--poor-txt:#B5431A;--poor-line:#F0D6CC;--good-line:#B6E0C6;--input:#fff;--hover:#F2F7F3}
+html[data-theme="dark"] :is(.app,.scrim,.toast){
+  color-scheme:dark;
+  --bg:#070B09; --panel:#0E1512; --ink:#E9EFEA; --muted:#93A69B; --line:#1D2823; --line2:#16201B; --soft:#141D19;
+  --input:#0A100D; --hover:#121C17;
+  --emer:#2FBF71; --emer-d:#77E2A4; --esm-txt:#77E2A4;
+  --good:#2FBF71; --good-bg:rgba(47,191,113,.14); --fair-bg:rgba(224,177,0,.14); --poor-bg:rgba(226,96,42,.16);
+  --good-txt:#77E2A4; --fair-txt:#F2CC4D; --poor-txt:#F08A5D; --poor-line:rgba(240,138,93,.35); --good-line:rgba(119,226,164,.35);
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 16px 50px rgba(0,0,0,.55);
+}
+html[data-theme="dark"] body{background:#070B09}
+html[data-theme="dark"] :is(.app,.modal,.toast){color:var(--ink)}
+html[data-theme="dark"] .main{background:var(--bg)}
+.fld input,.fld select,.frm input,.frm select,.frm textarea{background:var(--input);color:var(--ink)}
+.dt-cell,.x{background:var(--panel)}
+.btn:hover{background:var(--soft)}.btn.ghost:hover{background:var(--soft)}
+.tbl tbody tr:hover{background:var(--hover)}
+.chip.good{color:var(--good-txt)}.chip.fair{color:var(--fair-txt)}.chip.poor{color:var(--poor-txt)}
+html[data-theme="dark"] .side{border-right:1px solid var(--line)}
+html[data-theme="dark"] .btn:hover{border-color:#2A3833}
+html[data-theme="dark"] .btn.primary:hover{border-color:var(--esm-2)}
+html[data-theme="dark"] .note{background:rgba(47,191,113,.08);border-color:rgba(47,191,113,.22);color:#BFE3CC}
+html[data-theme="dark"] .kpi.hero{background:linear-gradient(150deg,#0F2A1C,#08120D);border-color:rgba(47,191,113,.3)}
+html[data-theme="dark"] .trend{background:#050807;border-color:rgba(47,191,113,.18)}
+html[data-theme="dark"] .net.off{background:var(--poor-bg);color:var(--poor-txt)}
+html[data-theme="dark"] .net.pend{background:var(--fair-bg);color:var(--fair-txt)}
+html[data-theme="dark"] .scrim{background:rgba(0,0,0,.6)}
+html[data-theme="dark"] .toast{border:1px solid var(--line)}
+/* selector */
+.tema{display:flex;gap:2px;margin-top:10px;background:rgba(233,239,234,.05);border:1px solid rgba(233,239,234,.10);border-radius:9px;padding:2px;font-size:11.5px}
+.tema button{flex:1;background:none;border:none;color:#93A69B;padding:5px 6px;border-radius:7px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tema button:hover{color:#E9EFEA}
+.tema button.on{background:rgba(47,191,113,.18);color:#E9EFEA}
+@media(max-width:760px){.tema{margin-top:0;font-size:12px}.tema button{font-size:12px;padding:5px 7px}.tema .tx{display:none}}
 </style>
+<script>/* tema antes de pintar, sin parpadeo */(function(){var t="claro";try{t=localStorage.getItem("aq_tema")||"claro"}catch(e){}var d=t==="oscuro"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light")})();</script>
 </head>
 <body>
 <div class="loader" id="loader">Cargando…</div>
@@ -516,6 +553,7 @@ button{font-family:inherit;cursor:pointer}
       <button data-view="solicitudes" id="navAdmin" style="display:none"><span class="ic">✓</span> Solicitudes</button>
     </nav>
     <div class="who"><b id="whoOrg">Ae Quality</b>Auditoría de calidad · Paltas<span class="modo" id="whoModo">demo</span>
+      <div class="tema" role="group" aria-label="Tema de la interfaz"><button type="button" data-tema="claro" title="Tema claro">☀<span class="tx"> Claro</span></button><button type="button" data-tema="oscuro" title="Tema oscuro">☾<span class="tx"> Oscuro</span></button><button type="button" data-tema="auto" title="Según el dispositivo">◐<span class="tx"> Auto</span></button></div>
       <button id="whoPass" style="display:none;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.15);color:#CFE6D8;font-size:11.5px;padding:6px 9px;border-radius:7px;cursor:pointer;width:100%">🔑 Cambiar contraseña</button>
       <button id="whoOut" style="display:none;margin-top:6px;background:none;border:none;color:#7FA890;font-size:11.5px;padding:4px;cursor:pointer;width:100%;text-align:left">Cerrar sesión</button></div>
   </aside>
@@ -678,12 +716,12 @@ async function renderEquipo(){
 
   const pc=document.getElementById("eqPend");
   if(pend.length){
-    pc.innerHTML=`<div class="panel" style="border-color:#F0D6CC;margin-bottom:16px">
-      <div class="hd" style="background:#FBE7DC"><h3 style="color:#B5431A">⏳ Por aprobar · ${pend.length}</h3><span class="mut">eligieron unirse; asígnales un rol</span></div>
+    pc.innerHTML=`<div class="panel" style="border-color:var(--poor-line);margin-bottom:16px">
+      <div class="hd" style="background:var(--poor-bg)"><h3 style="color:var(--poor-txt)">⏳ Por aprobar · ${pend.length}</h3><span class="mut">eligieron unirse; asígnales un rol</span></div>
       <div class="bd" style="padding:0"><table class="tbl"><tbody>${pend.map(m=>`<tr>
         <td class="mono">${m.email||"—"}</td>
         <td style="text-align:right;white-space:nowrap">
-          <button class="btn sm" data-uid="${m.user_id}" data-rol="auditor" style="color:#147A41;border-color:#B6E0C6">Aprobar como Auditor</button>
+          <button class="btn sm" data-uid="${m.user_id}" data-rol="auditor" style="color:var(--good-txt);border-color:var(--good-line)">Aprobar como Auditor</button>
           <button class="btn sm" data-uid="${m.user_id}" data-rol="gerente" style="margin-left:6px">como Gerente</button>
         </td></tr>`).join("")}</tbody></table></div></div>`;
     pc.querySelectorAll("button[data-uid]").forEach(b=>b.onclick=async()=>{
@@ -909,7 +947,7 @@ function abrir(id){
       <div style="color:var(--muted);font-size:12.5px;margin-top:2px">Lote ${i.lote||""} · ${i.compania||""}</div></div>
       <div style="display:flex;gap:8px;align-items:center">
         <button class="btn sm" onclick="imprimirPDF('${i.id}')" title="Descargar PDF">⤓ PDF</button>
-        ${PUEDE_CARGAR?`<button class="btn sm" onclick="borrarInspeccion('${i.id}')" title="Eliminar inspección" style="color:#B5431A;border-color:#F0D6CC">🗑 Eliminar</button>`:""}
+        ${PUEDE_CARGAR?`<button class="btn sm" onclick="borrarInspeccion('${i.id}')" title="Eliminar inspección" style="color:var(--poor-txt);border-color:var(--poor-line)">🗑 Eliminar</button>`:""}
         <button class="x" onclick="cerrar()">×</button></div></div>
     <div class="mbd">
       <div class="dt-grid">
@@ -1042,7 +1080,7 @@ function cambiarPass(){
         <div class="ff"><label>Repite la contraseña</label><input id="np2" type="password" autocomplete="new-password"></div>
       </div>
       <div style="display:flex;gap:10px;margin-top:16px"><button class="btn primary" id="npBtn">Guardar</button><button class="btn" onclick="cerrar()">Cancelar</button></div>
-      <div id="npErr" style="font-size:12.5px;margin-top:10px;color:#B5431A;min-height:16px"></div>
+      <div id="npErr" style="font-size:12.5px;margin-top:10px;color:var(--poor-txt);min-height:16px"></div>
     </div>`;
   document.getElementById("scrim").classList.add("show");
   document.getElementById("npBtn").onclick=async()=>{
@@ -1100,7 +1138,7 @@ function renderNueva(){
   wrap.innerHTML=`
   <div class="note" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <span>⌬ Captura jerárquica: cabecera del lote, luego cada pallet con su % de defectos. El score Good/Fair/Poor lo calcula el servidor.</span>
-    <span style="font-size:11.5px;color:var(--muted);white-space:nowrap">👤 Registrando como <b style="color:#2C5C42">${quien}</b></span>
+    <span style="font-size:11.5px;color:var(--muted);white-space:nowrap">👤 Registrando como <b style="color:var(--esm-txt)">${quien}</b></span>
   </div>
   <div class="panel"><div class="bd">
     <div class="sec-title">Cabecera del lote</div>
@@ -1274,9 +1312,9 @@ function donut(pct){
   const tot=pct.good+pct.fair+pct.poor||1; let acc=0; const R=54,C=2*Math.PI*R;
   const arcs=seg.map(([k,col,val])=>{const frac=val/tot;const dash=`${frac*C} ${C}`;const off=-acc*C;acc+=frac;
     return `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${col}" stroke-width="20" stroke-dasharray="${dash}" stroke-dashoffset="${off}" transform="rotate(-90 70 70)"/>`;}).join("");
-  return `<svg width="140" height="140" viewBox="0 0 140 140">${arcs}<circle r="40" cx="70" cy="70" fill="#fff"/>
-    <text x="70" y="66" text-anchor="middle" font-family="Sora" font-weight="700" font-size="20" fill="#0F1A14">${pct.good+pct.fair}%</text>
-    <text x="70" y="84" text-anchor="middle" font-family="Inter" font-size="10" fill="#5C6B62">aprobado</text></svg>`;
+  return `<svg width="140" height="140" viewBox="0 0 140 140">${arcs}<circle r="40" cx="70" cy="70" style="fill:var(--panel)"/>
+    <text x="70" y="66" text-anchor="middle" font-family="Sora" font-weight="700" font-size="20" style="fill:var(--ink)">${pct.good+pct.fair}%</text>
+    <text x="70" y="84" text-anchor="middle" font-family="Inter" font-size="10" style="fill:var(--muted)">aprobado</text></svg>`;
 }
 let _toastT=null;
 function toast(m,ms=2200){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");if(_toastT)clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove("show"),ms);}
@@ -1516,6 +1554,20 @@ async function entrar(email,pass,remember){
 function _vista(id){ ["form_login","form_reg","form_forgot","form_newpass"].forEach(f=>document.getElementById(f).style.display=f===id?"":"none"); }
 function _cargando(btn,on,txt){ btn.disabled=on; btn.innerHTML= on ? '<span class="spin"></span> '+txt : btn.dataset.label; }
 
+
+// ===== Tema claro / oscuro / auto (se guarda en el dispositivo) =====
+function aqTema(t){
+  if(!t){ try{ t=localStorage.getItem("aq_tema")||"claro"; }catch(e){ t="claro"; } }
+  else { try{ localStorage.setItem("aq_tema",t); }catch(e){} }
+  const mq=window.matchMedia("(prefers-color-scheme: dark)");
+  const oscuro=t==="oscuro"||(t==="auto"&&mq.matches);
+  document.documentElement.setAttribute("data-theme",oscuro?"dark":"light");
+  document.querySelectorAll(".tema button").forEach(b=>b.classList.toggle("on",b.dataset.tema===t));
+  window._aqTemaSel=t;
+}
+document.querySelectorAll(".tema button").forEach(b=>b.onclick=()=>aqTema(b.dataset.tema));
+try{ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(window._aqTemaSel==="auto") aqTema("auto"); }); }catch(e){}
+aqTema();
 // ===== Intro móvil: se muestra la 1.ª vez en el dispositivo; "Saltar"/"Iniciar sesión" la cierran =====
 function aqIntro(force){
   const el=document.getElementById("aqIntro"); if(!el) return;
