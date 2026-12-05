@@ -1,13 +1,20 @@
 # AutomatizaEsto · Roadmap vivo
 
-> Documento de trabajo. Marca con `[x]` lo que completes. Última revisión: 2026-12-01.
+> Documento de trabajo. Marca con `[x]` lo que completes. Última revisión: 2026-12-05.
 > Leyenda de prioridad: 🔴 urgente · 🟡 importante · 🟢 cuando toque.
 
 ---
 
 ## 0 · Ahora mismo (sin publicar)
 
-- [ ] 🔴 **Push** de los 3 commits pendientes (Equipo mejorado, service worker v3, panel de proveedor).
+- [x] ~~Push de Equipo mejorado y panel de proveedor~~ ✅ ya están en `main`.
+- [ ] 🟡 Confirmar que el **service worker v3** está en `main` (no aparece en el historial con ese nombre).
+- [ ] 🔴 **Sesión única: aplicar la migración `005_sesion_unica.sql`** en Supabase (SQL Editor),
+      si aún no se hizo, y verificar que Render desplegó el merge del PR #4. Sin la tabla la app
+      funciona, pero la sesión única queda apagada.
+- [ ] 🔴 **Probar la sesión única con dos dispositivos reales**: laptop + celular con la misma cuenta →
+      debe salir "¿continuar aquí o en el otro?"; al elegir "continuar aquí", el otro ve
+      "Se abrió tu sesión en otro dispositivo".
 - [ ] 🔴 **Corregir a Mariela a Gerente**: entrar a Equipo → elegir Marand → cambiar su rol de Dueño a Gerente.
 
 ---
@@ -28,9 +35,20 @@
 - [x] ~~Fase 0: panel ejecutivo, motor de alertas, offline real~~ ✅ en producción.
 - [x] ~~Trazabilidad de autoría (digitado_por / creado_por)~~ ✅
 - [x] ~~Roles por empresa + panel de proveedor~~ ✅
-- [ ] 🟡 **Fase 1 — AutomatizaEsto AI**: resumen ejecutivo diario + chat analista
-      sobre datos reales. Arquitectura ya preparada (patrón intercambiable de proveedor).
-      *El siguiente gran salto de producto.*
+- [x] ~~Fase 1 — AutomatizaEsto AI: resumen ejecutivo + chat analista~~ ✅ en `main`
+      (con candado de seguridad: alcance, anti-inyección, anti-filtración, límites).
+- [x] ~~Intro móvil con el lema~~ ✅ 2026-12-05 — bienvenida animada la 1.ª vez en cada
+      celular ("La calidad no se promete. Se demuestra."); se quitó el panel cortado del login.
+- [x] ~~Interior con la paleta de la landing~~ ✅ 2026-12-05 — carbón · esmeralda · niebla;
+      gráfica de tendencia con escala ajustada; KPIs en 2 columnas en celular.
+- [x] ~~Tema Claro / Oscuro / Auto~~ ✅ 2026-12-05 — claro por defecto; se guarda por dispositivo;
+      el login y el reporte imprimible quedan siempre claros.
+- [x] ~~Sesión única por cuenta~~ ✅ 2026-12-05 (PR #4) — tabla `aq_sesion_activa`; el servidor
+      rechaza (409) la sesión desplazada; "continuar aquí" revoca las demás; la cola offline no se borra.
+      Variables: `AQ_SESION_UNICA=0` la apaga · `AQ_SESION_INACTIVA_MIN` (15 por defecto).
+- [ ] 🟢 **Validar con Marand el tiempo de inactividad** (15 min) de la sesión única y si el
+      superadmin debe quedar exento.
+- [ ] 🟢 **Reporte imprimible en paleta Ae** (hoy conserva los verdes antiguos).
 - [ ] 🟢 **Fase 2 — Anomalías y causas**: cartas de control estadísticas + explicación.
 - [ ] 🟢 **Fase 3 — Predicción de rechazos**: requiere módulo de arribos/reclamos
       (cerrar ciclo origen→destino) + ~8 semanas de datos antes de entrenar.
@@ -69,7 +87,7 @@
 
 ## Prioridad sugerida (lo próximo, en orden)
 
-1. Push + corregir Mariela.
+1. Migración 005 + prueba de sesión única con dos dispositivos; corregir Mariela.
 2. Render de pago — separa "demo" de "producto que un cliente usa".
-3. Fase 1 de IA — lo que diferencia a Ae Quality en el mercado.
-4. Un testimonio real de Marand con nombre.
+3. Un testimonio real de Marand con nombre.
+4. Fase 2 de IA (anomalías y causas) — siguiente salto de producto.
